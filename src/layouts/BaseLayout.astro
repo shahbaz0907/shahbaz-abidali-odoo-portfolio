@@ -229,23 +229,47 @@ const navLinks = [
         });
       });
 
-      // Scroll reveal for .reveal elements
-      const reveals = document.querySelectorAll('.reveal');
-      if (reveals.length > 0 && 'IntersectionObserver' in window) {
+      // Staggered Scroll-Reveal Engine across all pages
+      const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const targets = document.querySelectorAll(
+        'main section h1, main section h2, main article, main .grid > div, main .grid > a, main aside > div, main form, main .blog-row'
+      );
+
+      // Add mouse-tracking spotlight to cards
+      document.querySelectorAll('main article, main .grid > div.rounded-xl, main .grid > a.rounded-2xl, main aside > div.rounded-xl').forEach((card) => {
+        card.classList.add('spotlight-card');
+        card.addEventListener('mousemove', (ev: Event) => {
+          const e = ev as MouseEvent;
+          const rect = (card as HTMLElement).getBoundingClientRect();
+          (card as HTMLElement).style.setProperty('--mx', `${e.clientX - rect.left}px`);
+          (card as HTMLElement).style.setProperty('--my', `${e.clientY - rect.top}px`);
+        });
+      });
+
+      if (!prefersReduced && targets.length > 0 && 'IntersectionObserver' in window) {
+        let batchIndex = 0;
+        let batchTimer: number | undefined;
+        targets.forEach((el) => el.classList.add('anim-item'));
+
         const obs = new IntersectionObserver(
           (entries) => {
             entries.forEach((entry) => {
               if (entry.isIntersecting) {
-                entry.target.classList.add('is-visible');
-                obs.unobserve(entry.target);
+                const el = entry.target as HTMLElement;
+                el.style.setProperty('--stagger', String(Math.min(batchIndex, 8)));
+                batchIndex++;
+                clearTimeout(batchTimer);
+                batchTimer = window.setTimeout(() => {
+                  batchIndex = 0;
+                }, 120);
+                requestAnimationFrame(() => el.classList.add('is-visible'));
+                obs.unobserve(el);
               }
             });
           },
-          { threshold: 0.08 }
+          { threshold: 0.06, rootMargin: '0px 0px -30px 0px' }
         );
-        reveals.forEach((el) => obs.observe(el));
-      } else {
-        reveals.forEach((el) => el.classList.add('is-visible'));
+        targets.forEach((el) => obs.observe(el));
       }
 
       // Go to Top button
