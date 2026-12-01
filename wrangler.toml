@@ -6,4 +6,4 @@ pages_build_output_dir = "./dist"
 [[d1_databases]]
 binding = "DB"
 database_name = "shahbaz_portfolio_db"
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
+database_id = "51e3c872-f014-413e-9a63-5fbb5c3ddfa1"
