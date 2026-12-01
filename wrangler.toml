@@ -1,7 +1,6 @@
-name = "shahbaz-abidali"
+name = "shahbaz-abidali-odoo-portfolio"
 compatibility_date = "2025-05-01"
 compatibility_flags = ["nodejs_compat"]
-pages_build_output_dir = "./dist"
 
 [[d1_databases]]
 binding = "DB"
