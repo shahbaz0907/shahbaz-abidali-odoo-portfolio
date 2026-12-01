@@ -7,6 +7,7 @@ export interface PortfolioEnv {
   ALLOWED_GITHUB_USERNAME?: string;
   SESSION_SECRET?: string;
   ADMIN_ACCESS_TOKEN?: string;
+  GMAIL_WEBHOOK_URL?: string;
 }
 
 export function getCfEnv(): PortfolioEnv {

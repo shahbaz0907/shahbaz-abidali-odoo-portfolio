@@ -1,8 +1,7 @@
 import type { APIRoute } from 'astro';
 import { getCfEnv } from '../../lib/env';
 
-export const POST: APIRoute = async ({ request, locals }) => {
-  const db = getCfEnv().DB;
+export const POST: APIRoute = async ({ request }) => {
   try {
     const body = (await request.json()) as {
       name?: string;
@@ -32,6 +31,9 @@ export const POST: APIRoute = async ({ request, locals }) => {
       });
     }
 
+    const cfEnv = getCfEnv();
+    const db = cfEnv.DB;
+
     if (db) {
       await db
         .prepare(
@@ -39,6 +41,24 @@ export const POST: APIRoute = async ({ request, locals }) => {
         )
         .bind(name.slice(0, 120), email.slice(0, 160), company.slice(0, 120), subject.slice(0, 200), message.slice(0, 4000))
         .run();
+    }
+
+    if (cfEnv.GMAIL_WEBHOOK_URL) {
+      try {
+        await fetch(cfEnv.GMAIL_WEBHOOK_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name: name.slice(0, 120),
+            email: email.slice(0, 160),
+            company: company.slice(0, 120),
+            subject: subject.slice(0, 200),
+            message: message.slice(0, 4000),
+          }),
+        });
+      } catch {
+        // Keep D1 submission successful even if webhook notification fails
+      }
     }
 
     return new Response(
