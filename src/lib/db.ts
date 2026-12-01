@@ -8,6 +8,8 @@ import type {
   Article,
   ContactMessage,
   HomepageSection,
+  ProfileReview,
+  CompanyLogo,
 } from './types';
 import {
   DEFAULT_SITE_SETTINGS,
@@ -325,5 +327,76 @@ export async function getMediaAsset(
     };
   } catch {
     return null;
+  }
+}
+
+export async function ensureEnhancementTables(db: D1Database): Promise<void> {
+  await db
+    .prepare(
+      `CREATE TABLE IF NOT EXISTS profile_reviews (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        author_name TEXT NOT NULL,
+        author_role TEXT NOT NULL DEFAULT '',
+        rating INTEGER NOT NULL CHECK (rating >= 1 AND rating <= 5),
+        comment TEXT NOT NULL,
+        is_approved INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL
+      )`
+    )
+    .run();
+  await db
+    .prepare(
+      `CREATE TABLE IF NOT EXISTS company_logos (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        company_name TEXT NOT NULL,
+        logo_url TEXT NOT NULL,
+        website_url TEXT NOT NULL DEFAULT '',
+        sort_order INTEGER NOT NULL DEFAULT 0,
+        is_published INTEGER NOT NULL DEFAULT 1
+      )`
+    )
+    .run();
+}
+
+export async function getProfileReviews(db?: D1Database, includeUnapproved = false): Promise<ProfileReview[]> {
+  if (!db) return [];
+  try {
+    const sql = includeUnapproved
+      ? 'SELECT * FROM profile_reviews ORDER BY created_at DESC, id DESC'
+      : 'SELECT * FROM profile_reviews WHERE is_approved = 1 ORDER BY created_at DESC, id DESC';
+    const { results } = await db.prepare(sql).all<Record<string, unknown>>();
+    if (!results) return [];
+    return results.map((r) => ({
+      id: Number(r.id),
+      author_name: String(r.author_name),
+      author_role: String(r.author_role ?? ''),
+      rating: Number(r.rating),
+      comment: String(r.comment),
+      is_approved: Boolean(r.is_approved),
+      created_at: String(r.created_at),
+    }));
+  } catch {
+    return [];
+  }
+}
+
+export async function getCompanyLogos(db?: D1Database, includeHidden = false): Promise<CompanyLogo[]> {
+  if (!db) return [];
+  try {
+    const sql = includeHidden
+      ? 'SELECT * FROM company_logos ORDER BY sort_order ASC, id ASC'
+      : 'SELECT * FROM company_logos WHERE is_published = 1 ORDER BY sort_order ASC, id ASC';
+    const { results } = await db.prepare(sql).all<Record<string, unknown>>();
+    if (!results) return [];
+    return results.map((r) => ({
+      id: Number(r.id),
+      company_name: String(r.company_name),
+      logo_url: String(r.logo_url),
+      website_url: String(r.website_url ?? ''),
+      sort_order: Number(r.sort_order ?? 0),
+      is_published: Boolean(r.is_published ?? 1),
+    }));
+  } catch {
+    return [];
   }
 }

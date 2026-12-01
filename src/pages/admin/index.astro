@@ -11,6 +11,8 @@ import {
   getServices,
   getArticles,
   getContactMessages,
+  getProfileReviews,
+  getCompanyLogos,
 } from '../../lib/db';
 
 const env = getCfEnv();
@@ -20,7 +22,7 @@ if (!session) {
 }
 
 const db = env?.DB;
-const [settings, seoList, experiences, skills, projects, services, articles, messages] =
+const [settings, seoList, experiences, skills, projects, services, articles, messages, reviews, companyLogos] =
   await Promise.all([
     getSiteSettings(db),
     getAllSeoMeta(db),
@@ -30,6 +32,8 @@ const [settings, seoList, experiences, skills, projects, services, articles, mes
     getServices(db, true),
     getArticles(db, true),
     getContactMessages(db),
+    getProfileReviews(db, true),
+    getCompanyLogos(db, true),
   ]);
 
 const initialState = {
@@ -41,6 +45,8 @@ const initialState = {
   services,
   articles,
   messages,
+  reviews,
+  companyLogos,
   dbBound: Boolean(db),
 };
 ---
@@ -93,11 +99,23 @@ const initialState = {
         <button data-tab="articles" class="tab-btn rounded-lg bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">Blog ({articles.length})</button>
         <button data-tab="resume" class="tab-btn rounded-lg bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">Resume PDF</button>
         <button data-tab="seo" class="tab-btn rounded-lg bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">SEO</button>
+        <button data-tab="reviews" class="tab-btn rounded-lg bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">Reviews ({reviews.length})</button>
         <button data-tab="inbox" class="tab-btn rounded-lg bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">Inbox ({messages.length})</button>
       </div>
 
       <!-- Tab Panels -->
       <div id="tab-profile" class="tab-panel space-y-6">
+        <div class="rounded-xl border border-slate-200 bg-white p-6 shadow-xs flex flex-col sm:flex-row items-center gap-6">
+          <img src="/api/profile-photo" alt="Profile Photo" class="h-24 w-24 rounded-full object-cover border-2 border-blue-500 bg-slate-900" onerror="this.src='/images/default-avatar.svg'" />
+          <form id="photo-upload-form" class="space-y-2.5 flex-1">
+            <h2 class="text-sm font-bold text-slate-900">Profile Photo (Max 1.5 MB)</h2>
+            <p class="text-xs text-slate-500">Shown on Homepage &amp; About page. If none is uploaded, a default avatar is displayed.</p>
+            <div class="flex flex-wrap items-center gap-3">
+              <input type="file" name="file" accept="image/*" required class="text-xs text-slate-600" />
+              <button type="submit" class="rounded-lg bg-slate-900 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-slate-800">Upload Photo</button>
+            </div>
+          </form>
+        </div>
         <form id="settings-form" class="rounded-xl border border-slate-200 bg-white p-6 shadow-xs space-y-5">
           <h2 class="text-lg font-bold">Profile, Contact &amp; Socials</h2>
           <div class="grid gap-4 sm:grid-cols-2">
@@ -172,12 +190,23 @@ const initialState = {
         <div id="projects-container" class="space-y-4"></div>
       </div>
 
-      <div id="tab-experiences" class="tab-panel hidden space-y-4">
+      <div id="tab-experiences" class="tab-panel hidden space-y-6">
         <div class="flex justify-between items-center">
           <h2 class="text-lg font-bold">Employment &amp; Experience</h2>
           <button id="add-exp-btn" class="rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white">+ Add Experience</button>
         </div>
         <div id="experiences-container" class="space-y-4"></div>
+
+        <div class="border-t border-slate-200 pt-6 space-y-4">
+          <div class="flex justify-between items-center">
+            <div>
+              <h2 class="text-lg font-bold">Company Logos Slider</h2>
+              <p class="text-xs text-slate-500">Logos shown in the dynamic slider on the Experience page.</p>
+            </div>
+            <button id="add-logo-btn" class="rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white">+ Add Company Logo</button>
+          </div>
+          <div id="logos-container" class="space-y-3"></div>
+        </div>
       </div>
 
       <div id="tab-skills" class="tab-panel hidden space-y-4">
@@ -220,6 +249,12 @@ const initialState = {
       <div id="tab-seo" class="tab-panel hidden space-y-4">
         <h2 class="text-lg font-bold">SEO Titles &amp; Meta Descriptions</h2>
         <div id="seo-container" class="space-y-4"></div>
+      </div>
+
+      <div id="tab-reviews" class="tab-panel hidden space-y-4">
+        <h2 class="text-lg font-bold">Profile Ratings &amp; Comments Moderation</h2>
+        <p class="text-xs text-slate-500">Only approved reviews are visible to visitors under your profile photo.</p>
+        <div id="reviews-container" class="space-y-3"></div>
       </div>
 
       <div id="tab-inbox" class="tab-panel hidden space-y-4">
@@ -579,6 +614,102 @@ const initialState = {
         });
         seoContainer.appendChild(card);
       });
+
+      // Profile Photo upload
+      document.getElementById('photo-upload-form')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target as HTMLFormElement);
+        fd.append('asset_key', 'profile_photo');
+        const res = await fetch('/api/admin/upload', { method: 'POST', body: fd });
+        const json = await res.json();
+        if (res.ok) {
+          showToast('Profile photo updated! Reloading...');
+          setTimeout(() => location.reload(), 600);
+        } else showToast(json.error || 'Upload failed.', true);
+      });
+
+      // Company Logos Slider CRUD + upload
+      const logosContainer = document.getElementById('logos-container')!;
+      function renderLogoRow(l: any) {
+        const card = document.createElement('form');
+        card.className = 'rounded-xl border border-slate-200 bg-white p-4 shadow-xs space-y-3';
+        card.innerHTML = `
+          <div class="grid gap-3 sm:grid-cols-3">
+            <input name="company_name" value="${l.company_name || ''}" placeholder="Company Name *" required class="rounded border border-slate-300 px-3 py-1.5 text-xs font-semibold" />
+            <input name="logo_url" value="${l.logo_url || ''}" placeholder="Logo Image URL (or upload below) *" required class="rounded border border-slate-300 px-3 py-1.5 text-xs" />
+            <input name="website_url" value="${l.website_url || ''}" placeholder="Website URL (optional)" class="rounded border border-slate-300 px-3 py-1.5 text-xs" />
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div class="flex items-center gap-3">
+              <input type="file" accept="image/*" class="logo-file text-[11px] text-slate-600" />
+              <label class="flex items-center gap-1"><input type="checkbox" name="is_published" ${l.is_published !== false ? 'checked' : ''} /> Published</label>
+              <label class="flex items-center gap-1">Order: <input type="number" name="sort_order" value="${l.sort_order ?? 0}" class="w-14 rounded border border-slate-300 px-1.5 py-0.5" /></label>
+            </div>
+            <div class="flex gap-2">
+              ${l.id ? `<button type="button" class="del-btn rounded border border-red-300 px-3 py-1 text-xs font-semibold text-red-600">Delete</button>` : ''}
+              <button type="submit" class="rounded bg-blue-600 px-3.5 py-1 text-xs font-semibold text-white">Save Logo</button>
+            </div>
+          </div>
+        `;
+        card.querySelector('.logo-file')?.addEventListener('change', async (e) => {
+          const file = (e.target as HTMLInputElement).files?.[0];
+          if (!file) return;
+          const fd = new FormData();
+          fd.append('file', file);
+          fd.append('asset_key', 'logo_' + Date.now());
+          const res = await fetch('/api/admin/upload', { method: 'POST', body: fd });
+          const json = await res.json();
+          if (res.ok && json.url) {
+            (card.querySelector('input[name="logo_url"]') as HTMLInputElement).value = json.url;
+            showToast('Logo image uploaded! Click Save Logo.');
+          } else {
+            showToast(json.error || 'Logo upload failed.', true);
+          }
+        });
+        card.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const fd = new FormData(card);
+          const data: any = Object.fromEntries(fd.entries());
+          data.id = l.id;
+          data.is_published = fd.get('is_published') === 'on';
+          saveEntity('company_logos', data);
+        });
+        card.querySelector('.del-btn')?.addEventListener('click', () => {
+          if (confirm('Delete this company logo?')) saveEntity('company_logos', { id: l.id }, 'delete');
+        });
+        logosContainer.appendChild(card);
+      }
+      (state.companyLogos || []).forEach(renderLogoRow);
+      document.getElementById('add-logo-btn')?.addEventListener('click', () => renderLogoRow({ is_published: true, sort_order: (state.companyLogos || []).length + 1 }));
+
+      // Reviews Moderation
+      const reviewsContainer = document.getElementById('reviews-container')!;
+      if (!state.reviews || state.reviews.length === 0) {
+        reviewsContainer.innerHTML = '<p class="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-500">No reviews submitted yet.</p>';
+      } else {
+        state.reviews.forEach((r: any) => {
+          const card = document.createElement('div');
+          card.className = 'rounded-xl border border-slate-200 bg-white p-5 shadow-xs space-y-2';
+          card.innerHTML = `
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span><strong>${r.author_name}</strong> ${r.author_role ? '· ' + r.author_role : ''} · <span class="text-amber-500">${'★'.repeat(r.rating)}</span></span>
+              <span class="rounded-full px-2.5 py-0.5 font-semibold ${r.is_approved ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}">${r.is_approved ? 'Visible on Site' : 'Hidden'}</span>
+            </div>
+            <p class="text-sm text-slate-700">${r.comment}</p>
+            <div class="flex gap-2 pt-1">
+              <button type="button" class="toggle-btn rounded border border-slate-300 px-3 py-1 text-xs font-semibold hover:bg-slate-50">${r.is_approved ? 'Hide' : 'Approve & Show'}</button>
+              <button type="button" class="del-btn rounded border border-red-300 px-3 py-1 text-xs font-semibold text-red-600">Delete</button>
+            </div>
+          `;
+          card.querySelector('.toggle-btn')?.addEventListener('click', () => {
+            saveEntity('profile_reviews', { id: r.id, is_approved: !r.is_approved }, 'toggle_approve');
+          });
+          card.querySelector('.del-btn')?.addEventListener('click', () => {
+            if (confirm('Delete this review?')) saveEntity('profile_reviews', { id: r.id }, 'delete');
+          });
+          reviewsContainer.appendChild(card);
+        });
+      }
 
       // Inbox
       const inboxContainer = document.getElementById('inbox-container')!;

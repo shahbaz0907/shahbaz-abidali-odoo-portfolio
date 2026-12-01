@@ -9,43 +9,186 @@ const [settings, seo, articles] = await Promise.all([
   getSeoMeta(db, 'blog'),
   getArticles(db),
 ]);
+
+const allTags = Array.from(new Set(articles.flatMap((a) => a.tags))).sort();
 ---
 
 <BaseLayout settings={settings} seo={seo} currentPath="/blog">
   <section class="bg-[#0B1528] py-16 text-white">
-    <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
+    <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
       <p class="text-xs font-semibold uppercase tracking-wider text-blue-300">Engineering Notes</p>
       <h1 class="mt-2 text-3xl font-extrabold sm:text-4xl">Blog &amp; Technical Articles</h1>
       <p class="mt-2 text-base text-slate-300">
-        Practical notes on Odoo module architecture, integrations, migrations, and ERP operations.
+        Search, filter, and browse technical articles on Odoo architecture, integrations, and migrations.
       </p>
     </div>
   </section>
 
-  <section class="mx-auto max-w-5xl px-4 py-14 sm:px-6 lg:px-8">
-    <div class="space-y-6">
-      {articles.map((article) => (
-        <article class="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs transition hover:border-blue-300 sm:p-8">
-          <div class="flex flex-wrap items-center gap-2 text-xs text-slate-500">
-            <time datetime={article.published_at}>{article.published_at}</time>
-            {article.tags.map((tag) => (
-              <span class="rounded bg-blue-50 px-2 py-0.5 font-medium text-blue-700">{tag}</span>
-            ))}
-          </div>
-          <h2 class="mt-3 text-xl font-bold text-slate-900">
-            <a href={`/blog/${article.slug}`} class="hover:text-blue-700 transition-colors">
-              {article.title}
-            </a>
-          </h2>
-          <p class="mt-2 text-sm leading-relaxed text-slate-600">{article.excerpt}</p>
-          <a
-            href={`/blog/${article.slug}`}
-            class="mt-4 inline-block text-sm font-semibold text-blue-600 hover:text-blue-700"
+  <section class="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8 space-y-6">
+    <!-- Filter Controls -->
+    <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-4">
+      <div class="grid gap-4 sm:grid-cols-3">
+        <div class="sm:col-span-2">
+          <label for="blog-search" class="block text-xs font-semibold uppercase tracking-wider text-slate-500">Search Articles</label>
+          <input
+            id="blog-search"
+            type="search"
+            placeholder="Filter by title, keyword, or topic..."
+            class="mt-1.5 w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm focus:border-blue-600 focus:outline-none"
+          />
+        </div>
+        <div>
+          <label for="blog-sort" class="block text-xs font-semibold uppercase tracking-wider text-slate-500">Sort By</label>
+          <select
+            id="blog-sort"
+            class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-blue-600 focus:outline-none"
           >
-            Read article &rarr;
-          </a>
-        </article>
-      ))}
+            <option value="newest">Newest First</option>
+            <option value="oldest">Oldest First</option>
+            <option value="title">Title (A–Z)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="text-xs font-semibold text-slate-500">Tags:</span>
+        <button
+          type="button"
+          data-tag=""
+          class="tag-filter-btn rounded-full bg-slate-900 px-3 py-1 text-xs font-semibold text-white transition"
+        >
+          All
+        </button>
+        {allTags.map((tag) => (
+          <button
+            type="button"
+            data-tag={tag}
+            class="tag-filter-btn rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-700 hover:border-blue-400 transition"
+          >
+            {tag}
+          </button>
+        ))}
+        <span id="blog-count" class="ml-auto text-xs font-medium text-slate-500">
+          Showing {articles.length} of {articles.length}
+        </span>
+      </div>
+    </div>
+
+    <!-- Data Table -->
+    <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+      <div class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
+          <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500">
+            <tr>
+              <th class="px-5 py-3.5">Published</th>
+              <th class="px-5 py-3.5">Article</th>
+              <th class="px-5 py-3.5">Tags</th>
+              <th class="px-5 py-3.5 text-right">Action</th>
+            </tr>
+          </thead>
+          <tbody id="blog-table-body" class="divide-y divide-slate-100 bg-white">
+            {articles.map((article) => (
+              <tr
+                class="blog-row transition hover:bg-slate-50/80"
+                data-title={article.title.toLowerCase()}
+                data-excerpt={article.excerpt.toLowerCase()}
+                data-tags={article.tags.join('|').toLowerCase()}
+                data-date={article.published_at}
+              >
+                <td class="whitespace-nowrap px-5 py-4 font-mono text-xs text-slate-500 align-top">
+                  {article.published_at}
+                </td>
+                <td class="px-5 py-4 align-top">
+                  <a href={`/blog/${article.slug}`} class="font-bold text-slate-900 hover:text-blue-600 transition">
+                    {article.title}
+                  </a>
+                  <p class="mt-1 line-clamp-2 text-xs leading-relaxed text-slate-600">{article.excerpt}</p>
+                </td>
+                <td class="px-5 py-4 align-top">
+                  <div class="flex flex-wrap gap-1.5">
+                    {article.tags.map((tag) => (
+                      <span class="rounded bg-blue-50 px-2 py-0.5 text-[11px] font-medium text-blue-700">
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
+                </td>
+                <td class="whitespace-nowrap px-5 py-4 text-right align-top">
+                  <a
+                    href={`/blog/${article.slug}`}
+                    class="inline-flex items-center rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-blue-600 hover:border-blue-300 hover:bg-blue-50 transition"
+                  >
+                    Read &rarr;
+                  </a>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div id="blog-empty" class="hidden p-8 text-center text-sm text-slate-500">
+        No articles match your current filter.
+      </div>
     </div>
   </section>
+
+  <script>
+    const searchInput = document.getElementById('blog-search') as HTMLInputElement;
+    const sortSelect = document.getElementById('blog-sort') as HTMLSelectElement;
+    const tbody = document.getElementById('blog-table-body')!;
+    const emptyEl = document.getElementById('blog-empty')!;
+    const countEl = document.getElementById('blog-count')!;
+    const tagBtns = document.querySelectorAll('.tag-filter-btn');
+
+    let activeTag = '';
+    const rows = Array.from(tbody.querySelectorAll('.blog-row')) as HTMLTableRowElement[];
+
+    function applyFilterAndSort() {
+      const q = (searchInput.value || '').trim().toLowerCase();
+      const sortMode = sortSelect.value;
+
+      const sorted = [...rows].sort((a, b) => {
+        if (sortMode === 'title') {
+          return (a.dataset.title || '').localeCompare(b.dataset.title || '');
+        }
+        const da = a.dataset.date || '';
+        const db = b.dataset.date || '';
+        return sortMode === 'oldest' ? da.localeCompare(db) : db.localeCompare(da);
+      });
+
+      let visibleCount = 0;
+      sorted.forEach((row) => {
+        tbody.appendChild(row);
+        const title = row.dataset.title || '';
+        const excerpt = row.dataset.excerpt || '';
+        const tags = (row.dataset.tags || '').split('|').filter(Boolean);
+
+        const matchesQuery = !q || title.includes(q) || excerpt.includes(q) || tags.some((t) => t.includes(q));
+        const matchesTag = !activeTag || tags.includes(activeTag.toLowerCase());
+        const show = matchesQuery && matchesTag;
+
+        row.classList.toggle('hidden', !show);
+        if (show) visibleCount++;
+      });
+
+      emptyEl.classList.toggle('hidden', visibleCount > 0);
+      countEl.textContent = `Showing ${visibleCount} of ${rows.length}`;
+    }
+
+    searchInput?.addEventListener('input', applyFilterAndSort);
+    sortSelect?.addEventListener('change', applyFilterAndSort);
+
+    tagBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeTag = (btn as HTMLElement).dataset.tag || '';
+        tagBtns.forEach((b) => {
+          const isCurrent = (b as HTMLElement).dataset.tag === activeTag;
+          b.className = isCurrent
+            ? 'tag-filter-btn rounded-full bg-slate-900 px-3 py-1 text-xs font-semibold text-white transition'
+            : 'tag-filter-btn rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-700 hover:border-blue-400 transition';
+        });
+        applyFilterAndSort();
+      });
+    });
+  </script>
 </BaseLayout>

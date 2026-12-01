@@ -1,0 +1,200 @@
+---
+import type { ProfileReview } from '../lib/types';
+
+interface Props {
+  name: string;
+  reviews: ProfileReview[];
+  dark?: boolean;
+}
+
+const { name, reviews, dark = false } = Astro.props;
+const total = reviews.length;
+const avg =
+  total > 0
+    ? (reviews.reduce((sum, r) => sum + r.rating, 0) / total).toFixed(1)
+    : null;
+const filledStars = avg ? Math.round(Number(avg)) : 0;
+---
+
+<div
+  class={`rounded-2xl border p-6 text-center transition ${
+    dark
+      ? 'border-slate-700/80 bg-slate-900/75 text-white backdrop-blur'
+      : 'border-slate-200 bg-white text-slate-900 shadow-xs'
+  }`}
+>
+  <div class="mx-auto h-32 w-32 overflow-hidden rounded-full border-2 border-blue-500/60 bg-slate-900 shadow-lg">
+    <img
+      src="/api/profile-photo"
+      alt={`${name} Profile Photo`}
+      class="h-full w-full object-cover"
+      onerror="this.src='/images/default-avatar.svg'"
+    />
+  </div>
+
+  <!-- Star Rating Summary -->
+  <div class="mt-4 flex flex-col items-center">
+    <div class="flex items-center gap-1" aria-label="Profile rating">
+      {[1, 2, 3, 4, 5].map((star) => (
+        <svg
+          class={`h-4 w-4 ${
+            star <= filledStars
+              ? 'text-amber-400'
+              : dark
+              ? 'text-slate-600'
+              : 'text-slate-300'
+          }`}
+          fill="currentColor"
+          viewBox="0 0 20 20"
+        >
+          <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+        </svg>
+      ))}
+    </div>
+    <p class={`mt-1.5 text-xs font-medium ${dark ? 'text-slate-300' : 'text-slate-600'}`}>
+      {avg ? `${avg} / 5.0 (${total} ${total === 1 ? 'review' : 'reviews'})` : 'No reviews yet · Be the first to rate'}
+    </p>
+
+    <button
+      type="button"
+      class="rate-toggle-btn mt-3 inline-flex items-center gap-1.5 rounded-lg border border-blue-500/40 bg-blue-600/15 px-3.5 py-1.5 text-xs font-semibold text-blue-400 hover:bg-blue-600 hover:text-white transition"
+    >
+      ★ Rate &amp; Leave a Comment
+    </button>
+  </div>
+
+  <!-- Inline Review Form -->
+  <form class="review-form hidden mt-4 space-y-2.5 border-t border-slate-700/40 pt-4 text-left">
+    <div class="flex items-center justify-between">
+      <span class={`text-xs font-semibold ${dark ? 'text-slate-300' : 'text-slate-700'}`}>Your Rating:</span>
+      <div class="star-picker flex gap-1">
+        {[1, 2, 3, 4, 5].map((n) => (
+          <button
+            type="button"
+            data-star={n}
+            class="star-pick-btn text-lg leading-none text-amber-400 transition hover:scale-110"
+            aria-label={`${n} stars`}
+          >
+            ★
+          </button>
+        ))}
+      </div>
+      <input type="hidden" name="rating" value="5" />
+    </div>
+    <input
+      type="text"
+      name="author_name"
+      required
+      placeholder="Your Name *"
+      class={`w-full rounded-lg border px-3 py-1.5 text-xs focus:border-blue-500 focus:outline-none ${
+        dark
+          ? 'border-slate-700 bg-slate-800 text-white placeholder-slate-400'
+          : 'border-slate-300 bg-white text-slate-900'
+      }`}
+    />
+    <input
+      type="text"
+      name="author_role"
+      placeholder="Role / Company (optional)"
+      class={`w-full rounded-lg border px-3 py-1.5 text-xs focus:border-blue-500 focus:outline-none ${
+        dark
+          ? 'border-slate-700 bg-slate-800 text-white placeholder-slate-400'
+          : 'border-slate-300 bg-white text-slate-900'
+      }`}
+    />
+    <textarea
+      name="comment"
+      rows="2"
+      required
+      placeholder="Share your feedback or experience *"
+      class={`w-full rounded-lg border px-3 py-1.5 text-xs focus:border-blue-500 focus:outline-none ${
+        dark
+          ? 'border-slate-700 bg-slate-800 text-white placeholder-slate-400'
+          : 'border-slate-300 bg-white text-slate-900'
+      }`}
+    ></textarea>
+    <p class="review-status hidden text-[11px]"></p>
+    <button
+      type="submit"
+      class="w-full rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-500 transition"
+    >
+      Submit Review
+    </button>
+  </form>
+
+  <!-- Approved Reviews Preview -->
+  {reviews.length > 0 && (
+    <div class={`mt-4 space-y-2.5 border-t pt-4 text-left ${dark ? 'border-slate-800' : 'border-slate-100'}`}>
+      {reviews.slice(0, 3).map((r) => (
+        <div class={`rounded-lg p-2.5 text-xs ${dark ? 'bg-slate-800/70' : 'bg-slate-50'}`}>
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-semibold">{r.author_name}</span>
+            <span class="text-amber-400">{'★'.repeat(r.rating)}</span>
+          </div>
+          {r.author_role && (
+            <p class={`text-[10px] ${dark ? 'text-slate-400' : 'text-slate-500'}`}>{r.author_role}</p>
+          )}
+          <p class={`mt-1 leading-relaxed ${dark ? 'text-slate-300' : 'text-slate-700'}`}>{r.comment}</p>
+        </div>
+      ))}
+    </div>
+  )}
+</div>
+
+<script>
+  document.querySelectorAll('.rate-toggle-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const form = btn.closest('div')?.parentElement?.querySelector('.review-form');
+      form?.classList.toggle('hidden');
+    });
+  });
+
+  document.querySelectorAll('.review-form').forEach((form) => {
+    const ratingInput = form.querySelector('input[name="rating"]') as HTMLInputElement;
+    const stars = form.querySelectorAll('.star-pick-btn');
+    const statusEl = form.querySelector('.review-status') as HTMLElement;
+
+    const paintStars = (val: number) => {
+      stars.forEach((s) => {
+        const n = Number((s as HTMLElement).dataset.star);
+        s.classList.toggle('text-amber-400', n <= val);
+        s.classList.toggle('text-slate-500', n > val);
+      });
+    };
+
+    stars.forEach((s) => {
+      s.addEventListener('click', () => {
+        const val = Number((s as HTMLElement).dataset.star);
+        ratingInput.value = String(val);
+        paintStars(val);
+      });
+    });
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fd = new FormData(form as HTMLFormElement);
+      const payload = {
+        author_name: fd.get('author_name'),
+        author_role: fd.get('author_role'),
+        rating: Number(fd.get('rating') || 5),
+        comment: fd.get('comment'),
+      };
+      const res = await fetch('/api/reviews', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const json = await res.json();
+      statusEl.classList.remove('hidden');
+      if (res.ok) {
+        statusEl.className = 'review-status text-[11px] text-emerald-400';
+        statusEl.textContent = json.message || 'Submitted for review!';
+        (form as HTMLFormElement).reset();
+        paintStars(5);
+      } else {
+        statusEl.className = 'review-status text-[11px] text-red-400';
+        statusEl.textContent = json.error || 'Could not submit.';
+      }
+    });
+  });
+</script>

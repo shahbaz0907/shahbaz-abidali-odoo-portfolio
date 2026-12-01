@@ -1,21 +1,24 @@
 ---
 import { getCfEnv } from '../lib/env';
 import BaseLayout from '../layouts/BaseLayout.astro';
+import ProfileRatingCard from '../components/ProfileRatingCard.astro';
 import {
   getSiteSettings,
   getSeoMeta,
   getSkills,
   getProjects,
   getServices,
+  getProfileReviews,
 } from '../lib/db';
 
 const db = getCfEnv().DB;
-const [settings, seo, skills, projects, services] = await Promise.all([
+const [settings, seo, skills, projects, services, reviews] = await Promise.all([
   getSiteSettings(db),
   getSeoMeta(db, 'home'),
   getSkills(db),
   getProjects(db),
   getServices(db),
+  getProfileReviews(db),
 ]);
 
 const featuredProjects = projects.filter((p) => p.featured).slice(0, 4);
@@ -29,8 +32,9 @@ const visibleSections = settings.homepage_sections.filter((s) => s.visible);
       return (
         <section class="relative overflow-hidden bg-[#0B1528] text-white">
           <div class="absolute inset-0 bg-[radial-gradient(circle_at_top_right,_rgba(37,99,235,0.22),_transparent_55%)]"></div>
-          <div class="relative mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8 lg:py-28">
-            <div class="max-w-3xl">
+          <div class="relative mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
+            <div class="grid items-start gap-10 lg:grid-cols-12">
+              <div class="lg:col-span-7">
               <div class="inline-flex items-center gap-2 rounded-full border border-blue-500/30 bg-blue-500/10 px-3.5 py-1 text-xs font-medium text-blue-300">
                 <span class="h-2 w-2 rounded-full bg-sky-400"></span>
                 Available for Remote International Engagements · {settings.location}
@@ -75,6 +79,10 @@ const visibleSections = settings.homepage_sections.filter((s) => s.visible);
                   LinkedIn Profile
                 </a>
                 <span>{settings.work_preference}</span>
+              </div>
+              </div>
+              <div class="lg:col-span-5">
+                <ProfileRatingCard name={settings.name} reviews={reviews} dark={true} />
               </div>
             </div>
           </div>

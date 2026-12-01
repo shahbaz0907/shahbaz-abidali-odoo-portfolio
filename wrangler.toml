@@ -2,6 +2,10 @@ name = "shahbaz-abidali-odoo-portfolio"
 compatibility_date = "2025-05-01"
 compatibility_flags = ["nodejs_compat"]
 
+[vars]
+ALLOWED_GITHUB_USERNAME = "shahbaz0907"
+GITHUB_CLIENT_ID = "Ov23lihvHcW3mEDhACy2"
+
 [[d1_databases]]
 binding = "DB"
 database_name = "shahbaz_portfolio_db"

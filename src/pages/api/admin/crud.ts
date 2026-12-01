@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 import { requireAdmin } from '../../../lib/auth';
 import { getCfEnv } from '../../../lib/env';
+import { ensureEnhancementTables } from '../../../lib/db';
 
 const ALLOWED_TABLES = new Set([
   'experiences',
@@ -9,6 +10,8 @@ const ALLOWED_TABLES = new Set([
   'services',
   'articles',
   'contact_messages',
+  'profile_reviews',
+  'company_logos',
 ]);
 
 export const POST: APIRoute = async (context) => {
@@ -31,7 +34,7 @@ export const POST: APIRoute = async (context) => {
   try {
     const body = (await context.request.json()) as {
       entity: string;
-      action?: 'upsert' | 'delete' | 'mark_read';
+      action?: 'upsert' | 'delete' | 'mark_read' | 'toggle_approve';
       data: Record<string, unknown>;
     };
 
@@ -42,11 +45,57 @@ export const POST: APIRoute = async (context) => {
       });
     }
 
+    if (body.entity === 'profile_reviews' || body.entity === 'company_logos') {
+      await ensureEnhancementTables(db);
+    }
+
     const d = body.data || {};
     const id = d.id ? Number(d.id) : null;
 
     if (body.action === 'delete' && id) {
       await db.prepare(`DELETE FROM ${body.entity} WHERE id = ?`).bind(id).run();
+      return new Response(JSON.stringify({ ok: true }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+
+    if (body.entity === 'profile_reviews' && body.action === 'toggle_approve' && id) {
+      await db
+        .prepare('UPDATE profile_reviews SET is_approved = ? WHERE id = ?')
+        .bind(d.is_approved ? 1 : 0, id)
+        .run();
+      return new Response(JSON.stringify({ ok: true }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+
+    if (body.entity === 'company_logos') {
+      if (id) {
+        await db
+          .prepare('UPDATE company_logos SET company_name=?, logo_url=?, website_url=?, sort_order=?, is_published=? WHERE id=?')
+          .bind(
+            String(d.company_name ?? ''),
+            String(d.logo_url ?? ''),
+            String(d.website_url ?? ''),
+            Number(d.sort_order ?? 0),
+            d.is_published === false ? 0 : 1,
+            id
+          )
+          .run();
+      } else {
+        await db
+          .prepare('INSERT INTO company_logos (company_name, logo_url, website_url, sort_order, is_published) VALUES (?, ?, ?, ?, ?)')
+          .bind(
+            String(d.company_name ?? ''),
+            String(d.logo_url ?? ''),
+            String(d.website_url ?? ''),
+            Number(d.sort_order ?? 0),
+            d.is_published === false ? 0 : 1
+          )
+          .run();
+      }
       return new Response(JSON.stringify({ ok: true }), {
         status: 200,
         headers: { 'Content-Type': 'application/json' },

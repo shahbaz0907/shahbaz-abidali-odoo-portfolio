@@ -112,3 +112,22 @@ export interface ContactMessage {
   created_at: string;
   is_read: boolean;
 }
+
+export interface ProfileReview {
+  id: number;
+  author_name: string;
+  author_role: string;
+  rating: number;
+  comment: string;
+  is_approved: boolean;
+  created_at: string;
+}
+
+export interface CompanyLogo {
+  id: number;
+  company_name: string;
+  logo_url: string;
+  website_url: string;
+  sort_order: number;
+  is_published: boolean;
+}
