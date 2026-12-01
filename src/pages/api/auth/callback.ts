@@ -1,8 +1,9 @@
 import type { APIRoute } from 'astro';
 import { createSessionCookie, getAuthConfigStatus, getCookie } from '../../../lib/auth';
+import { getCfEnv } from '../../../lib/env';
 
 export const GET: APIRoute = async ({ request, locals, redirect }) => {
-  const env = locals.runtime?.env;
+  const env = getCfEnv();
   const status = getAuthConfigStatus(env);
   if (!status.hasGithubOAuth || !status.hasSessionSecret) {
     return redirect('/admin/login?error=oauth_not_configured');

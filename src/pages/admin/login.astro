@@ -1,8 +1,9 @@
 ---
+import { getCfEnv } from '../../lib/env';
 import '../../styles/global.css';
 import { getAuthConfigStatus, verifySession } from '../../lib/auth';
 
-const env = Astro.locals.runtime?.env;
+const env = getCfEnv();
 const existingSession = await verifySession(Astro.request, env);
 if (existingSession) {
   return Astro.redirect('/admin');

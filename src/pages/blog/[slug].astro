@@ -1,10 +1,11 @@
 ---
+import { getCfEnv } from '../../lib/env';
 import { marked } from 'marked';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { getSiteSettings, getArticleBySlug } from '../../lib/db';
 
 const { slug } = Astro.params;
-const db = Astro.locals.runtime?.env?.DB;
+const db = getCfEnv().DB;
 const [settings, article] = await Promise.all([
   getSiteSettings(db),
   getArticleBySlug(db, slug),

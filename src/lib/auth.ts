@@ -1,4 +1,5 @@
 import type { APIContext } from 'astro';
+import { getCfEnv, type PortfolioEnv } from './env';
 
 const COOKIE_NAME = 'shahbaz_admin_session';
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7; // 7 days
@@ -80,8 +81,9 @@ export function getCookie(cookieHeader: string | null, name: string): string | n
   return null;
 }
 
-export async function verifySession(request: Request, env: App.Locals['runtime']['env']): Promise<SessionPayload | null> {
-  const secret = env?.SESSION_SECRET;
+export async function verifySession(request: Request, env?: PortfolioEnv): Promise<SessionPayload | null> {
+  const cfEnv = env ?? getCfEnv();
+  const secret = cfEnv?.SESSION_SECRET;
   if (!secret || secret.length < 16) return null;
 
   const token = getCookie(request.headers.get('cookie'), COOKIE_NAME);
@@ -104,23 +106,23 @@ export async function verifySession(request: Request, env: App.Locals['runtime']
   }
 }
 
-export function getAuthConfigStatus(env: App.Locals['runtime']['env']) {
-  const hasGithubOAuth = Boolean(env?.GITHUB_CLIENT_ID && env?.GITHUB_CLIENT_SECRET);
-  const hasSessionSecret = Boolean(env?.SESSION_SECRET && env.SESSION_SECRET.length >= 16);
-  const hasTokenFallback = Boolean(env?.ADMIN_ACCESS_TOKEN && env.ADMIN_ACCESS_TOKEN.length >= 12);
+export function getAuthConfigStatus(env?: PortfolioEnv) {
+  const cfEnv = env ?? getCfEnv();
+  const hasGithubOAuth = Boolean(cfEnv?.GITHUB_CLIENT_ID && cfEnv?.GITHUB_CLIENT_SECRET);
+  const hasSessionSecret = Boolean(cfEnv?.SESSION_SECRET && cfEnv.SESSION_SECRET.length >= 16);
+  const hasTokenFallback = Boolean(cfEnv?.ADMIN_ACCESS_TOKEN && cfEnv.ADMIN_ACCESS_TOKEN.length >= 12);
   return {
     hasGithubOAuth,
     hasSessionSecret,
     hasTokenFallback,
-    allowedUser: env?.ALLOWED_GITHUB_USERNAME || 'shahbaz0907',
+    allowedUser: cfEnv?.ALLOWED_GITHUB_USERNAME || 'shahbaz0907',
     isConfigured: hasSessionSecret && (hasGithubOAuth || hasTokenFallback),
   };
 }
 
 export async function requireAdmin(
-  context: Pick<APIContext, 'request' | 'locals'>
+  context: Pick<APIContext, 'request'>
 ): Promise<SessionPayload | null> {
-  const env = context.locals?.runtime?.env;
-  if (!env) return null;
+  const env = getCfEnv();
   return verifySession(context.request, env);
 }

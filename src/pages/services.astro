@@ -1,8 +1,9 @@
 ---
+import { getCfEnv } from '../lib/env';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { getSiteSettings, getSeoMeta, getServices } from '../lib/db';
 
-const db = Astro.locals.runtime?.env?.DB;
+const db = getCfEnv().DB;
 const [settings, seo, services] = await Promise.all([
   getSiteSettings(db),
   getSeoMeta(db, 'services'),

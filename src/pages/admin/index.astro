@@ -1,4 +1,5 @@
 ---
+import { getCfEnv } from '../../lib/env';
 import '../../styles/global.css';
 import { verifySession } from '../../lib/auth';
 import {
@@ -12,7 +13,7 @@ import {
   getContactMessages,
 } from '../../lib/db';
 
-const env = Astro.locals.runtime?.env;
+const env = getCfEnv();
 const session = await verifySession(Astro.request, env);
 if (!session) {
   return Astro.redirect('/admin/login');

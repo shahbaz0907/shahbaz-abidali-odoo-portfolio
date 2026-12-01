@@ -1,8 +1,9 @@
 import type { APIRoute } from 'astro';
 import { getMediaAsset } from '../../lib/db';
+import { getCfEnv } from '../../lib/env';
 
 export const GET: APIRoute = async ({ locals, redirect }) => {
-  const db = locals.runtime?.env?.DB;
+  const db = getCfEnv().DB;
   const asset = await getMediaAsset(db, 'resume_pdf');
 
   if (asset) {

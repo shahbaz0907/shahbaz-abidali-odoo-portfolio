@@ -1,5 +1,6 @@
 import type { APIRoute } from 'astro';
 import { requireAdmin } from '../../../lib/auth';
+import { getCfEnv } from '../../../lib/env';
 
 const ALLOWED_TABLES = new Set([
   'experiences',
@@ -19,7 +20,7 @@ export const POST: APIRoute = async (context) => {
     });
   }
 
-  const db = context.locals.runtime?.env?.DB;
+  const db = getCfEnv().DB;
   if (!db) {
     return new Response(JSON.stringify({ error: 'D1 database (DB) is not bound.' }), {
       status: 500,

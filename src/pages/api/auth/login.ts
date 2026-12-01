@@ -1,8 +1,9 @@
 import type { APIRoute } from 'astro';
 import { createSessionCookie, getAuthConfigStatus } from '../../../lib/auth';
+import { getCfEnv } from '../../../lib/env';
 
 export const GET: APIRoute = async ({ request, locals, redirect }) => {
-  const env = locals.runtime?.env;
+  const env = getCfEnv();
   const status = getAuthConfigStatus(env);
 
   if (!status.hasGithubOAuth || !status.hasSessionSecret) {
@@ -34,7 +35,7 @@ export const GET: APIRoute = async ({ request, locals, redirect }) => {
 };
 
 export const POST: APIRoute = async ({ request, locals }) => {
-  const env = locals.runtime?.env;
+  const env = getCfEnv();
   const status = getAuthConfigStatus(env);
 
   if (!status.hasTokenFallback || !status.hasSessionSecret) {

@@ -1,7 +1,8 @@
 import type { APIRoute } from 'astro';
+import { getCfEnv } from '../../lib/env';
 
 export const POST: APIRoute = async ({ request, locals }) => {
-  const db = locals.runtime?.env?.DB;
+  const db = getCfEnv().DB;
   try {
     const body = (await request.json()) as {
       name?: string;
