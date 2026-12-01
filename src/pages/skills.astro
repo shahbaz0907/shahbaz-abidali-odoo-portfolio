@@ -1,0 +1,70 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { getSiteSettings, getSeoMeta, getSkills } from '../lib/db';
+
+const db = Astro.locals.runtime?.env?.DB;
+const [settings, seo, skills] = await Promise.all([
+  getSiteSettings(db),
+  getSeoMeta(db, 'skills'),
+  getSkills(db),
+]);
+
+const grouped = new Map<string, typeof skills>();
+for (const skill of skills) {
+  const list = grouped.get(skill.category) ?? [];
+  list.push(skill);
+  grouped.set(skill.category, list);
+}
+---
+
+<BaseLayout settings={settings} seo={seo} currentPath="/skills">
+  <section class="bg-[#0B1528] py-16 text-white">
+    <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+      <p class="text-xs font-semibold uppercase tracking-wider text-blue-300">Technical Matrix</p>
+      <h1 class="mt-2 text-3xl font-extrabold sm:text-4xl">Technical Skills</h1>
+      <p class="mt-2 max-w-2xl text-base text-slate-300">
+        Core technologies, ERP domains, infrastructure tools, and areas of active continued development.
+      </p>
+    </div>
+  </section>
+
+  <section class="mx-auto max-w-6xl px-4 py-14 sm:px-6 lg:px-8">
+    <div class="space-y-12">
+      {Array.from(grouped.entries()).map(([category, items]) => (
+        <div>
+          <h2 class="border-b border-slate-200 pb-2 text-xl font-bold text-slate-900">
+            {category}
+          </h2>
+          <div class="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {items.map((skill) => (
+              <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+                <div class="flex items-center justify-between gap-2">
+                  <h3 class="text-base font-bold text-slate-900">{skill.name}</h3>
+                  <span
+                    class={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                      skill.proficiency === 'Expert'
+                        ? 'bg-blue-100 text-blue-800'
+                        : skill.proficiency === 'Advanced'
+                        ? 'bg-slate-900 text-white'
+                        : skill.proficiency === 'Developing'
+                        ? 'bg-amber-50 text-amber-800 border border-amber-200'
+                        : 'bg-slate-100 text-slate-700'
+                    }`}
+                  >
+                    {skill.proficiency}
+                  </span>
+                </div>
+                {skill.years && (
+                  <p class="mt-1 font-mono text-xs text-slate-500">{skill.years}</p>
+                )}
+                {skill.description && (
+                  <p class="mt-2.5 text-sm leading-relaxed text-slate-600">{skill.description}</p>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  </section>
+</BaseLayout>

@@ -1,0 +1,603 @@
+---
+import '../../styles/global.css';
+import { verifySession } from '../../lib/auth';
+import {
+  getSiteSettings,
+  getAllSeoMeta,
+  getExperiences,
+  getSkills,
+  getProjects,
+  getServices,
+  getArticles,
+  getContactMessages,
+} from '../../lib/db';
+
+const env = Astro.locals.runtime?.env;
+const session = await verifySession(Astro.request, env);
+if (!session) {
+  return Astro.redirect('/admin/login');
+}
+
+const db = env?.DB;
+const [settings, seoList, experiences, skills, projects, services, articles, messages] =
+  await Promise.all([
+    getSiteSettings(db),
+    getAllSeoMeta(db),
+    getExperiences(db, true),
+    getSkills(db, true),
+    getProjects(db, true),
+    getServices(db, true),
+    getArticles(db, true),
+    getContactMessages(db),
+  ]);
+
+const initialState = {
+  settings,
+  seoList,
+  experiences,
+  skills,
+  projects,
+  services,
+  articles,
+  messages,
+  dbBound: Boolean(db),
+};
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>Admin Dashboard | {settings.name}</title>
+  </head>
+  <body class="min-h-screen bg-slate-100 text-slate-900">
+    <header class="border-b border-slate-200 bg-[#0B1528] text-white">
+      <div class="mx-auto flex max-w-7xl items-center justify-between px-4 py-3.5 sm:px-6">
+        <div class="flex items-center gap-3">
+          <img src="/favicon.svg" alt="SA" class="h-8 w-8 rounded" />
+          <div>
+            <h1 class="text-sm font-bold">Portfolio Admin CMS</h1>
+            <p class="text-[11px] text-blue-300">Signed in as @{session.username}</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-3">
+          <a href="/" target="_blank" class="rounded border border-slate-600 px-3 py-1.5 text-xs font-medium hover:bg-slate-800">
+            View Live Site
+          </a>
+          <a href="/api/auth/logout" class="rounded bg-red-600 px-3 py-1.5 text-xs font-semibold hover:bg-red-500">
+            Logout
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <div class="mx-auto max-w-7xl px-4 py-6 sm:px-6">
+      {!db && (
+        <div class="mb-6 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+          <strong>D1 Database Not Bound:</strong> Bind your Cloudflare D1 database as <code class="font-mono">DB</code> in Cloudflare Pages Settings &rarr; Functions &rarr; D1 database bindings and run <code class="font-mono">migrations/0001_initial.sql</code> to persist edits.
+        </div>
+      )}
+
+      <div id="toast" class="fixed bottom-5 right-5 z-50 hidden rounded-lg bg-slate-900 px-4 py-3 text-sm font-medium text-white shadow-xl"></div>
+
+      <!-- Tabs -->
+      <div class="mb-6 flex flex-wrap gap-2 border-b border-slate-200 pb-3" id="admin-tabs">
+        <button data-tab="profile" class="tab-btn rounded-lg bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white">Profile &amp; Homepage</button>
+        <button data-tab="projects" class="tab-btn rounded-lg bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">Projects ({projects.length})</button>
+        <button data-tab="experiences" class="tab-btn rounded-lg bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">Experience ({experiences.length})</button>
+        <button data-tab="skills" class="tab-btn rounded-lg bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">Skills ({skills.length})</button>
+        <button data-tab="services" class="tab-btn rounded-lg bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">Services ({services.length})</button>
+        <button data-tab="articles" class="tab-btn rounded-lg bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">Blog ({articles.length})</button>
+        <button data-tab="resume" class="tab-btn rounded-lg bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">Resume PDF</button>
+        <button data-tab="seo" class="tab-btn rounded-lg bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">SEO</button>
+        <button data-tab="inbox" class="tab-btn rounded-lg bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">Inbox ({messages.length})</button>
+      </div>
+
+      <!-- Tab Panels -->
+      <div id="tab-profile" class="tab-panel space-y-6">
+        <form id="settings-form" class="rounded-xl border border-slate-200 bg-white p-6 shadow-xs space-y-5">
+          <h2 class="text-lg font-bold">Profile, Contact &amp; Socials</h2>
+          <div class="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600">Name</label>
+              <input name="name" value={settings.name} class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600">Headline</label>
+              <input name="headline" value={settings.headline} class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600">Years Experience</label>
+              <input name="years_experience" value={settings.years_experience} class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600">Odoo Versions</label>
+              <input name="odoo_versions" value={settings.odoo_versions} class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600">Location</label>
+              <input name="location" value={settings.location} class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600">Work Preference</label>
+              <input name="work_preference" value={settings.work_preference} class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600">Email</label>
+              <input name="email" value={settings.email} class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600">Phone</label>
+              <input name="phone" value={settings.phone} class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600">GitHub URL</label>
+              <input name="github_url" value={settings.github_url} class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600">LinkedIn URL</label>
+              <input name="linkedin_url" value={settings.linkedin_url} class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-600">Homepage Introduction</label>
+            <textarea name="intro" rows="3" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">{settings.intro}</textarea>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-600">About Me Content (separate paragraphs with blank lines)</label>
+            <textarea name="about_content" rows="6" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">{settings.about_content}</textarea>
+          </div>
+
+          <div>
+            <h3 class="text-sm font-bold text-slate-900">Homepage Section Order &amp; Visibility</h3>
+            <div id="sections-list" class="mt-2 space-y-2"></div>
+          </div>
+
+          <button type="submit" class="rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700">
+            Save Profile &amp; Homepage Settings
+          </button>
+        </form>
+      </div>
+
+      <div id="tab-projects" class="tab-panel hidden space-y-4">
+        <div class="flex justify-between items-center">
+          <h2 class="text-lg font-bold">Projects &amp; Case Studies</h2>
+          <button id="add-project-btn" class="rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white">+ Add Project</button>
+        </div>
+        <div id="projects-container" class="space-y-4"></div>
+      </div>
+
+      <div id="tab-experiences" class="tab-panel hidden space-y-4">
+        <div class="flex justify-between items-center">
+          <h2 class="text-lg font-bold">Employment &amp; Experience</h2>
+          <button id="add-exp-btn" class="rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white">+ Add Experience</button>
+        </div>
+        <div id="experiences-container" class="space-y-4"></div>
+      </div>
+
+      <div id="tab-skills" class="tab-panel hidden space-y-4">
+        <div class="flex justify-between items-center">
+          <h2 class="text-lg font-bold">Technical Skills</h2>
+          <button id="add-skill-btn" class="rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white">+ Add Skill</button>
+        </div>
+        <div id="skills-container" class="space-y-3"></div>
+      </div>
+
+      <div id="tab-services" class="tab-panel hidden space-y-4">
+        <div class="flex justify-between items-center">
+          <h2 class="text-lg font-bold">Services</h2>
+          <button id="add-service-btn" class="rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white">+ Add Service</button>
+        </div>
+        <div id="services-container" class="space-y-4"></div>
+      </div>
+
+      <div id="tab-articles" class="tab-panel hidden space-y-4">
+        <div class="flex justify-between items-center">
+          <h2 class="text-lg font-bold">Blog / Technical Articles</h2>
+          <button id="add-article-btn" class="rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white">+ Add Article</button>
+        </div>
+        <div id="articles-container" class="space-y-4"></div>
+      </div>
+
+      <div id="tab-resume" class="tab-panel hidden">
+        <div class="rounded-xl border border-slate-200 bg-white p-6 shadow-xs space-y-4 max-w-xl">
+          <h2 class="text-lg font-bold">Upload / Replace Resume PDF</h2>
+          <p class="text-xs text-slate-600">Max file size: 1.5 MB. Uploaded PDF is stored in Cloudflare D1 and served immediately at <code class="font-mono">/api/resume</code>.</p>
+          <form id="resume-upload-form" class="space-y-4">
+            <input type="file" name="file" accept="application/pdf" required class="block w-full text-sm text-slate-600" />
+            <button type="submit" class="rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700">
+              Upload Resume PDF
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <div id="tab-seo" class="tab-panel hidden space-y-4">
+        <h2 class="text-lg font-bold">SEO Titles &amp; Meta Descriptions</h2>
+        <div id="seo-container" class="space-y-4"></div>
+      </div>
+
+      <div id="tab-inbox" class="tab-panel hidden space-y-4">
+        <h2 class="text-lg font-bold">Contact Form Submissions</h2>
+        <div id="inbox-container" class="space-y-3"></div>
+      </div>
+    </div>
+
+    <script define:vars={{ initialState }}>
+      window.__ADMIN_STATE__ = initialState;
+    </script>
+    <script>
+      const state = (window as any).__ADMIN_STATE__;
+      const toast = document.getElementById('toast')!;
+
+      function showToast(msg: string, isErr = false) {
+        toast.textContent = msg;
+        toast.className = `fixed bottom-5 right-5 z-50 rounded-lg px-4 py-3 text-sm font-medium text-white shadow-xl ${isErr ? 'bg-red-600' : 'bg-slate-900'}`;
+        toast.classList.remove('hidden');
+        setTimeout(() => toast.classList.add('hidden'), 3200);
+      }
+
+      // Tab switching
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = (btn as HTMLElement).dataset.tab!;
+          document.querySelectorAll('.tab-btn').forEach((b) => {
+            b.className = 'tab-btn rounded-lg bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50';
+          });
+          btn.className = 'tab-btn rounded-lg bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white';
+          document.querySelectorAll('.tab-panel').forEach((p) => p.classList.add('hidden'));
+          document.getElementById(`tab-${target}`)?.classList.remove('hidden');
+        });
+      });
+
+      // Homepage sections reordering
+      let sections = [...state.settings.homepage_sections];
+      const sectionsList = document.getElementById('sections-list')!;
+      function renderSections() {
+        sectionsList.innerHTML = '';
+        sections.forEach((sec: any, idx: number) => {
+          const row = document.createElement('div');
+          row.className = 'flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs';
+          row.innerHTML = `
+            <label class="flex items-center gap-2 font-medium">
+              <input type="checkbox" ${sec.visible ? 'checked' : ''} class="sec-vis" data-idx="${idx}" />
+              <span>${sec.label}</span>
+            </label>
+            <div class="flex gap-1.5">
+              <button type="button" class="sec-up rounded border border-slate-300 bg-white px-2 py-0.5" data-idx="${idx}">↑</button>
+              <button type="button" class="sec-down rounded border border-slate-300 bg-white px-2 py-0.5" data-idx="${idx}">↓</button>
+            </div>
+          `;
+          sectionsList.appendChild(row);
+        });
+        sectionsList.querySelectorAll('.sec-vis').forEach((el) => {
+          el.addEventListener('change', (e) => {
+            const idx = Number((e.target as HTMLElement).dataset.idx);
+            sections[idx].visible = (e.target as HTMLInputElement).checked;
+          });
+        });
+        sectionsList.querySelectorAll('.sec-up').forEach((el) => {
+          el.addEventListener('click', () => {
+            const idx = Number((el as HTMLElement).dataset.idx);
+            if (idx > 0) {
+              [sections[idx - 1], sections[idx]] = [sections[idx], sections[idx - 1]];
+              renderSections();
+            }
+          });
+        });
+        sectionsList.querySelectorAll('.sec-down').forEach((el) => {
+          el.addEventListener('click', () => {
+            const idx = Number((el as HTMLElement).dataset.idx);
+            if (idx < sections.length - 1) {
+              [sections[idx + 1], sections[idx]] = [sections[idx], sections[idx + 1]];
+              renderSections();
+            }
+          });
+        });
+      }
+      renderSections();
+
+      // Save settings
+      document.getElementById('settings-form')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target as HTMLFormElement);
+        const payload: any = Object.fromEntries(fd.entries());
+        payload.homepage_sections = sections;
+        const res = await fetch('/api/admin/settings', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        if (res.ok) showToast('Profile & homepage settings saved.');
+        else showToast('Failed to save settings.', true);
+      });
+
+      // Generic CRUD helper
+      async function saveEntity(entity: string, data: any, action: 'upsert' | 'delete' | 'mark_read' = 'upsert') {
+        const res = await fetch('/api/admin/crud', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ entity, action, data }),
+        });
+        if (res.ok) {
+          showToast('Saved! Reloading...');
+          setTimeout(() => location.reload(), 600);
+        } else {
+          const j = await res.json().catch(() => ({}));
+          showToast(j.error || 'Operation failed.', true);
+        }
+      }
+
+      // Render Projects
+      const projContainer = document.getElementById('projects-container')!;
+      function renderProjectCard(p: any) {
+        const card = document.createElement('form');
+        card.className = 'rounded-xl border border-slate-200 bg-white p-5 shadow-xs space-y-3';
+        card.innerHTML = `
+          <div class="grid gap-3 sm:grid-cols-3">
+            <input name="title" value="${p.title || ''}" placeholder="Project Title" required class="rounded border border-slate-300 px-3 py-1.5 text-sm font-semibold" />
+            <input name="slug" value="${p.slug || ''}" placeholder="url-slug" required class="rounded border border-slate-300 px-3 py-1.5 text-sm font-mono" />
+            <input name="odoo_version" value="${p.odoo_version || ''}" placeholder="Odoo Version" class="rounded border border-slate-300 px-3 py-1.5 text-sm" />
+          </div>
+          <div class="grid gap-3 sm:grid-cols-3">
+            <input name="client_type" value="${p.client_type || ''}" placeholder="Industry / Client Type" class="rounded border border-slate-300 px-3 py-1.5 text-xs" />
+            <input name="role" value="${p.role || ''}" placeholder="Role" class="rounded border border-slate-300 px-3 py-1.5 text-xs" />
+            <input name="image_url" value="${p.image_url || ''}" placeholder="Image URL" class="rounded border border-slate-300 px-3 py-1.5 text-xs" />
+          </div>
+          <textarea name="summary" rows="2" placeholder="Summary" class="w-full rounded border border-slate-300 px-3 py-1.5 text-xs">${p.summary || ''}</textarea>
+          <textarea name="problem" rows="2" placeholder="Business Problem" class="w-full rounded border border-slate-300 px-3 py-1.5 text-xs">${p.problem || ''}</textarea>
+          <textarea name="contribution" rows="2" placeholder="Technical Contribution" class="w-full rounded border border-slate-300 px-3 py-1.5 text-xs">${p.contribution || ''}</textarea>
+          <textarea name="outcome" rows="2" placeholder="Outcome" class="w-full rounded border border-slate-300 px-3 py-1.5 text-xs">${p.outcome || ''}</textarea>
+          <div class="grid gap-3 sm:grid-cols-2">
+            <input name="technologies" value="${(p.technologies || []).join(', ')}" placeholder="Technologies (comma-separated)" class="rounded border border-slate-300 px-3 py-1.5 text-xs" />
+            <input name="modules" value="${(p.modules || []).join(', ')}" placeholder="Modules (comma-separated)" class="rounded border border-slate-300 px-3 py-1.5 text-xs" />
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+            <div class="flex items-center gap-4 text-xs">
+              <label class="flex items-center gap-1.5"><input type="checkbox" name="featured" ${p.featured ? 'checked' : ''} /> Featured</label>
+              <label class="flex items-center gap-1.5"><input type="checkbox" name="is_published" ${p.is_published !== false ? 'checked' : ''} /> Published</label>
+              <label class="flex items-center gap-1.5">Order: <input type="number" name="sort_order" value="${p.sort_order ?? 0}" class="w-16 rounded border border-slate-300 px-2 py-0.5" /></label>
+            </div>
+            <div class="flex gap-2">
+              ${p.id ? `<button type="button" class="del-btn rounded border border-red-300 px-3 py-1.5 text-xs font-semibold text-red-600">Delete</button>` : ''}
+              <button type="submit" class="rounded bg-blue-600 px-4 py-1.5 text-xs font-semibold text-white">Save</button>
+            </div>
+          </div>
+        `;
+        card.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const fd = new FormData(card);
+          const data: any = Object.fromEntries(fd.entries());
+          data.id = p.id;
+          data.featured = fd.get('featured') === 'on';
+          data.is_published = fd.get('is_published') === 'on';
+          data.technologies = String(data.technologies || '').split(',').map((s) => s.trim()).filter(Boolean);
+          data.modules = String(data.modules || '').split(',').map((s) => s.trim()).filter(Boolean);
+          saveEntity('projects', data);
+        });
+        card.querySelector('.del-btn')?.addEventListener('click', () => {
+          if (confirm('Delete this project?')) saveEntity('projects', { id: p.id }, 'delete');
+        });
+        projContainer.appendChild(card);
+      }
+      state.projects.forEach(renderProjectCard);
+      document.getElementById('add-project-btn')?.addEventListener('click', () => renderProjectCard({ is_published: true, featured: true, sort_order: state.projects.length + 1 }));
+
+      // Render Experiences
+      const expContainer = document.getElementById('experiences-container')!;
+      function renderExpCard(x: any) {
+        const card = document.createElement('form');
+        card.className = 'rounded-xl border border-slate-200 bg-white p-5 shadow-xs space-y-3';
+        card.innerHTML = `
+          <div class="grid gap-3 sm:grid-cols-2">
+            <input name="role" value="${x.role || ''}" placeholder="Role" required class="rounded border border-slate-300 px-3 py-1.5 text-sm font-semibold" />
+            <input name="company" value="${x.company || ''}" placeholder="Company / Context" required class="rounded border border-slate-300 px-3 py-1.5 text-sm" />
+            <input name="location" value="${x.location || ''}" placeholder="Location" class="rounded border border-slate-300 px-3 py-1.5 text-xs" />
+            <input name="odoo_versions" value="${x.odoo_versions || ''}" placeholder="Odoo Versions" class="rounded border border-slate-300 px-3 py-1.5 text-xs" />
+            <input name="start_date" value="${x.start_date || ''}" placeholder="Start Date" class="rounded border border-slate-300 px-3 py-1.5 text-xs" />
+            <input name="end_date" value="${x.end_date || ''}" placeholder="End Date / Present" class="rounded border border-slate-300 px-3 py-1.5 text-xs" />
+          </div>
+          <textarea name="summary" rows="2" placeholder="Summary" class="w-full rounded border border-slate-300 px-3 py-1.5 text-xs">${x.summary || ''}</textarea>
+          <textarea name="highlights" rows="4" placeholder="Highlights (one per line)" class="w-full rounded border border-slate-300 px-3 py-1.5 text-xs">${(x.highlights || []).join('\n')}</textarea>
+          <div class="flex justify-between items-center text-xs">
+            <label class="flex items-center gap-1.5"><input type="checkbox" name="is_published" ${x.is_published !== false ? 'checked' : ''} /> Published</label>
+            <div class="flex gap-2">
+              ${x.id ? `<button type="button" class="del-btn rounded border border-red-300 px-3 py-1.5 text-xs font-semibold text-red-600">Delete</button>` : ''}
+              <button type="submit" class="rounded bg-blue-600 px-4 py-1.5 text-xs font-semibold text-white">Save</button>
+            </div>
+          </div>
+        `;
+        card.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const fd = new FormData(card);
+          const data: any = Object.fromEntries(fd.entries());
+          data.id = x.id;
+          data.is_published = fd.get('is_published') === 'on';
+          data.highlights = String(data.highlights || '').split('\n').map((s) => s.trim()).filter(Boolean);
+          saveEntity('experiences', data);
+        });
+        card.querySelector('.del-btn')?.addEventListener('click', () => {
+          if (confirm('Delete this experience?')) saveEntity('experiences', { id: x.id }, 'delete');
+        });
+        expContainer.appendChild(card);
+      }
+      state.experiences.forEach(renderExpCard);
+      document.getElementById('add-exp-btn')?.addEventListener('click', () => renderExpCard({ is_published: true }));
+
+      // Render Skills
+      const skillsContainer = document.getElementById('skills-container')!;
+      function renderSkillRow(s: any) {
+        const card = document.createElement('form');
+        card.className = 'rounded-xl border border-slate-200 bg-white p-4 shadow-xs grid gap-3 sm:grid-cols-6 items-center';
+        card.innerHTML = `
+          <input name="name" value="${s.name || ''}" placeholder="Skill Name" required class="sm:col-span-2 rounded border border-slate-300 px-2.5 py-1.5 text-xs font-semibold" />
+          <input name="category" value="${s.category || ''}" placeholder="Category" required class="rounded border border-slate-300 px-2.5 py-1.5 text-xs" />
+          <input name="proficiency" value="${s.proficiency || 'Proficient'}" placeholder="Proficiency" class="rounded border border-slate-300 px-2.5 py-1.5 text-xs" />
+          <input name="description" value="${s.description || ''}" placeholder="Short note" class="rounded border border-slate-300 px-2.5 py-1.5 text-xs" />
+          <div class="flex items-center justify-end gap-2 text-xs">
+            <label class="flex items-center gap-1"><input type="checkbox" name="is_published" ${s.is_published !== false ? 'checked' : ''} /> Pub</label>
+            ${s.id ? `<button type="button" class="del-btn text-red-600 font-semibold">Del</button>` : ''}
+            <button type="submit" class="rounded bg-blue-600 px-3 py-1.5 font-semibold text-white">Save</button>
+          </div>
+        `;
+        card.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const fd = new FormData(card);
+          const data: any = Object.fromEntries(fd.entries());
+          data.id = s.id;
+          data.is_published = fd.get('is_published') === 'on';
+          saveEntity('skills', data);
+        });
+        card.querySelector('.del-btn')?.addEventListener('click', () => {
+          if (confirm('Delete this skill?')) saveEntity('skills', { id: s.id }, 'delete');
+        });
+        skillsContainer.appendChild(card);
+      }
+      state.skills.forEach(renderSkillRow);
+      document.getElementById('add-skill-btn')?.addEventListener('click', () => renderSkillRow({ is_published: true, proficiency: 'Proficient' }));
+
+      // Render Services
+      const svcContainer = document.getElementById('services-container')!;
+      function renderServiceCard(sv: any) {
+        const card = document.createElement('form');
+        card.className = 'rounded-xl border border-slate-200 bg-white p-5 shadow-xs space-y-3';
+        card.innerHTML = `
+          <div class="grid gap-3 sm:grid-cols-3">
+            <input name="title" value="${sv.title || ''}" placeholder="Service Title" required class="rounded border border-slate-300 px-3 py-1.5 text-sm font-semibold" />
+            <input name="slug" value="${sv.slug || ''}" placeholder="slug" required class="rounded border border-slate-300 px-3 py-1.5 text-xs font-mono" />
+            <input name="tagline" value="${sv.tagline || ''}" placeholder="Tagline" class="rounded border border-slate-300 px-3 py-1.5 text-xs" />
+          </div>
+          <textarea name="description" rows="2" placeholder="Description" class="w-full rounded border border-slate-300 px-3 py-1.5 text-xs">${sv.description || ''}</textarea>
+          <textarea name="deliverables" rows="3" placeholder="Deliverables (one per line)" class="w-full rounded border border-slate-300 px-3 py-1.5 text-xs">${(sv.deliverables || []).join('\n')}</textarea>
+          <div class="flex justify-between items-center text-xs">
+            <label class="flex items-center gap-1.5"><input type="checkbox" name="is_published" ${sv.is_published !== false ? 'checked' : ''} /> Published</label>
+            <div class="flex gap-2">
+              ${sv.id ? `<button type="button" class="del-btn rounded border border-red-300 px-3 py-1.5 text-xs font-semibold text-red-600">Delete</button>` : ''}
+              <button type="submit" class="rounded bg-blue-600 px-4 py-1.5 text-xs font-semibold text-white">Save</button>
+            </div>
+          </div>
+        `;
+        card.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const fd = new FormData(card);
+          const data: any = Object.fromEntries(fd.entries());
+          data.id = sv.id;
+          data.is_published = fd.get('is_published') === 'on';
+          data.deliverables = String(data.deliverables || '').split('\n').map((s) => s.trim()).filter(Boolean);
+          saveEntity('services', data);
+        });
+        card.querySelector('.del-btn')?.addEventListener('click', () => {
+          if (confirm('Delete this service?')) saveEntity('services', { id: sv.id }, 'delete');
+        });
+        svcContainer.appendChild(card);
+      }
+      state.services.forEach(renderServiceCard);
+      document.getElementById('add-service-btn')?.addEventListener('click', () => renderServiceCard({ is_published: true }));
+
+      // Render Articles
+      const artContainer = document.getElementById('articles-container')!;
+      function renderArticleCard(a: any) {
+        const card = document.createElement('form');
+        card.className = 'rounded-xl border border-slate-200 bg-white p-5 shadow-xs space-y-3';
+        card.innerHTML = `
+          <div class="grid gap-3 sm:grid-cols-3">
+            <input name="title" value="${a.title || ''}" placeholder="Article Title" required class="sm:col-span-2 rounded border border-slate-300 px-3 py-1.5 text-sm font-semibold" />
+            <input name="slug" value="${a.slug || ''}" placeholder="article-slug" required class="rounded border border-slate-300 px-3 py-1.5 text-xs font-mono" />
+          </div>
+          <div class="grid gap-3 sm:grid-cols-2">
+            <input name="published_at" value="${a.published_at || new Date().toISOString().slice(0, 10)}" placeholder="YYYY-MM-DD" class="rounded border border-slate-300 px-3 py-1.5 text-xs" />
+            <input name="tags" value="${(a.tags || []).join(', ')}" placeholder="Tags (comma-separated)" class="rounded border border-slate-300 px-3 py-1.5 text-xs" />
+          </div>
+          <textarea name="excerpt" rows="2" placeholder="Excerpt" class="w-full rounded border border-slate-300 px-3 py-1.5 text-xs">${a.excerpt || ''}</textarea>
+          <textarea name="content" rows="5" placeholder="Markdown Content" class="w-full rounded border border-slate-300 px-3 py-1.5 font-mono text-xs">${a.content || ''}</textarea>
+          <div class="flex justify-between items-center text-xs">
+            <label class="flex items-center gap-1.5"><input type="checkbox" name="is_published" ${a.is_published !== false ? 'checked' : ''} /> Published</label>
+            <div class="flex gap-2">
+              ${a.id ? `<button type="button" class="del-btn rounded border border-red-300 px-3 py-1.5 text-xs font-semibold text-red-600">Delete</button>` : ''}
+              <button type="submit" class="rounded bg-blue-600 px-4 py-1.5 text-xs font-semibold text-white">Save</button>
+            </div>
+          </div>
+        `;
+        card.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const fd = new FormData(card);
+          const data: any = Object.fromEntries(fd.entries());
+          data.id = a.id;
+          data.is_published = fd.get('is_published') === 'on';
+          data.tags = String(data.tags || '').split(',').map((s) => s.trim()).filter(Boolean);
+          saveEntity('articles', data);
+        });
+        card.querySelector('.del-btn')?.addEventListener('click', () => {
+          if (confirm('Delete this article?')) saveEntity('articles', { id: a.id }, 'delete');
+        });
+        artContainer.appendChild(card);
+      }
+      state.articles.forEach(renderArticleCard);
+      document.getElementById('add-article-btn')?.addEventListener('click', () => renderArticleCard({ is_published: true }));
+
+      // Resume upload
+      document.getElementById('resume-upload-form')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target as HTMLFormElement);
+        fd.append('asset_key', 'resume_pdf');
+        const res = await fetch('/api/admin/upload', { method: 'POST', body: fd });
+        const json = await res.json();
+        if (res.ok) showToast('Resume PDF uploaded successfully!');
+        else showToast(json.error || 'Upload failed.', true);
+      });
+
+      // SEO
+      const seoContainer = document.getElementById('seo-container')!;
+      state.seoList.forEach((seo: any) => {
+        const card = document.createElement('form');
+        card.className = 'rounded-xl border border-slate-200 bg-white p-4 shadow-xs space-y-2';
+        card.innerHTML = `
+          <p class="font-mono text-xs font-bold text-blue-700">/${seo.page_slug}</p>
+          <input name="title" value="${seo.title}" class="w-full rounded border border-slate-300 px-3 py-1.5 text-sm" />
+          <textarea name="description" rows="2" class="w-full rounded border border-slate-300 px-3 py-1.5 text-xs">${seo.description}</textarea>
+          <button type="submit" class="rounded bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white">Save SEO</button>
+        `;
+        card.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const fd = new FormData(card);
+          const res = await fetch('/api/admin/seo', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              page_slug: seo.page_slug,
+              title: fd.get('title'),
+              description: fd.get('description'),
+            }),
+          });
+          if (res.ok) showToast(`SEO saved for /${seo.page_slug}`);
+          else showToast('Failed to save SEO.', true);
+        });
+        seoContainer.appendChild(card);
+      });
+
+      // Inbox
+      const inboxContainer = document.getElementById('inbox-container')!;
+      if (state.messages.length === 0) {
+        inboxContainer.innerHTML = '<p class="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-500">No messages yet.</p>';
+      } else {
+        state.messages.forEach((m: any) => {
+          const card = document.createElement('div');
+          card.className = 'rounded-xl border border-slate-200 bg-white p-5 shadow-xs space-y-2';
+          card.innerHTML = `
+            <div class="flex justify-between text-xs text-slate-500">
+              <span><strong>${m.name}</strong> (${m.email}) ${m.company ? '· ' + m.company : ''}</span>
+              <span>${m.created_at}</span>
+            </div>
+            <p class="text-sm font-bold text-slate-900">${m.subject || 'No subject'}</p>
+            <p class="text-sm text-slate-700 whitespace-pre-wrap">${m.message}</p>
+          `;
+          inboxContainer.appendChild(card);
+        });
+      }
+    </script>
+  </body>
+</html>

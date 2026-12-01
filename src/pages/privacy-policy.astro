@@ -1,0 +1,49 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { getSiteSettings, getSeoMeta } from '../lib/db';
+
+const db = Astro.locals.runtime?.env?.DB;
+const [settings, seo] = await Promise.all([
+  getSiteSettings(db),
+  getSeoMeta(db, 'privacy-policy'),
+]);
+---
+
+<BaseLayout settings={settings} seo={seo} currentPath="/privacy-policy">
+  <section class="bg-[#0B1528] py-14 text-white">
+    <div class="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
+      <h1 class="text-3xl font-extrabold">Privacy Policy</h1>
+      <p class="mt-2 text-sm text-slate-300">Last updated: December 2026</p>
+    </div>
+  </section>
+
+  <section class="mx-auto max-w-4xl px-4 py-12 sm:px-6 lg:px-8 space-y-6 text-sm leading-relaxed text-slate-700">
+    <div>
+      <h2 class="text-lg font-bold text-slate-900">1. Information Collected</h2>
+      <p class="mt-2">
+        This portfolio website collects information only when you voluntarily submit the contact form (name, email address, optional company name, subject, and message).
+      </p>
+    </div>
+
+    <div>
+      <h2 class="text-lg font-bold text-slate-900">2. How Information Is Used</h2>
+      <p class="mt-2">
+        Contact form submissions are stored securely in Cloudflare D1 solely to review and respond to your inquiry. Your information is never sold or shared with third-party advertisers.
+      </p>
+    </div>
+
+    <div>
+      <h2 class="text-lg font-bold text-slate-900">3. Cookies &amp; Authentication</h2>
+      <p class="mt-2">
+        Public visitors are not tracked with advertising cookies. An essential HttpOnly session cookie is used strictly for authenticated access to the <code class="rounded bg-slate-100 px-1 py-0.5 font-mono text-xs">/admin</code> dashboard.
+      </p>
+    </div>
+
+    <div>
+      <h2 class="text-lg font-bold text-slate-900">4. Contact</h2>
+      <p class="mt-2">
+        For questions or data removal requests, please reach out via the <a href="/contact" class="text-blue-600 underline">Contact page</a>{settings.email ? ` or at ${settings.email}` : ''}.
+      </p>
+    </div>
+  </section>
+</BaseLayout>

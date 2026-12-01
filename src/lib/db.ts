@@ -1,0 +1,329 @@
+import type {
+  SiteSettings,
+  SeoMeta,
+  Experience,
+  Skill,
+  Project,
+  Service,
+  Article,
+  ContactMessage,
+  HomepageSection,
+} from './types';
+import {
+  DEFAULT_SITE_SETTINGS,
+  DEFAULT_SEO_META,
+  DEFAULT_EXPERIENCES,
+  DEFAULT_SKILLS,
+  DEFAULT_PROJECTS,
+  DEFAULT_SERVICES,
+  DEFAULT_ARTICLES,
+} from './defaults';
+
+function safeJsonParse<T>(raw: string | null | undefined, fallback: T): T {
+  if (!raw) return fallback;
+  try {
+    return JSON.parse(raw) as T;
+  } catch {
+    return fallback;
+  }
+}
+
+export async function getSiteSettings(db?: D1Database): Promise<SiteSettings> {
+  if (!db) return DEFAULT_SITE_SETTINGS;
+  try {
+    const row = await db
+      .prepare('SELECT * FROM site_settings WHERE id = 1')
+      .first<Record<string, unknown>>();
+    if (!row) return DEFAULT_SITE_SETTINGS;
+    return {
+      name: String(row.name ?? DEFAULT_SITE_SETTINGS.name),
+      headline: String(row.headline ?? DEFAULT_SITE_SETTINGS.headline),
+      intro: String(row.intro ?? DEFAULT_SITE_SETTINGS.intro),
+      about_content: String(row.about_content ?? DEFAULT_SITE_SETTINGS.about_content),
+      years_experience: String(row.years_experience ?? DEFAULT_SITE_SETTINGS.years_experience),
+      odoo_versions: String(row.odoo_versions ?? DEFAULT_SITE_SETTINGS.odoo_versions),
+      location: String(row.location ?? DEFAULT_SITE_SETTINGS.location),
+      work_preference: String(row.work_preference ?? DEFAULT_SITE_SETTINGS.work_preference),
+      email: String(row.email ?? DEFAULT_SITE_SETTINGS.email),
+      phone: String(row.phone ?? ''),
+      github_url: String(row.github_url ?? DEFAULT_SITE_SETTINGS.github_url),
+      linkedin_url: String(row.linkedin_url ?? DEFAULT_SITE_SETTINGS.linkedin_url),
+      resume_filename: String(row.resume_filename ?? DEFAULT_SITE_SETTINGS.resume_filename),
+      homepage_sections: safeJsonParse<HomepageSection[]>(
+        row.homepage_sections_json as string,
+        DEFAULT_SITE_SETTINGS.homepage_sections
+      ),
+    };
+  } catch {
+    return DEFAULT_SITE_SETTINGS;
+  }
+}
+
+export async function getSeoMeta(db?: D1Database, pageSlug = 'home'): Promise<SeoMeta> {
+  const fallback = DEFAULT_SEO_META[pageSlug] ?? DEFAULT_SEO_META.home;
+  if (!db) return fallback;
+  try {
+    const row = await db
+      .prepare('SELECT * FROM seo_meta WHERE page_slug = ?')
+      .bind(pageSlug)
+      .first<Record<string, unknown>>();
+    if (!row) return fallback;
+    return {
+      page_slug: String(row.page_slug),
+      title: String(row.title ?? fallback.title),
+      description: String(row.description ?? fallback.description),
+      og_image: String(row.og_image ?? ''),
+      is_published: Boolean(row.is_published ?? 1),
+    };
+  } catch {
+    return fallback;
+  }
+}
+
+export async function getAllSeoMeta(db?: D1Database): Promise<SeoMeta[]> {
+  const defaults = Object.values(DEFAULT_SEO_META);
+  if (!db) return defaults;
+  try {
+    const { results } = await db.prepare('SELECT * FROM seo_meta ORDER BY page_slug').all<Record<string, unknown>>();
+    if (!results || results.length === 0) return defaults;
+    return results.map((row) => ({
+      page_slug: String(row.page_slug),
+      title: String(row.title),
+      description: String(row.description),
+      og_image: String(row.og_image ?? ''),
+      is_published: Boolean(row.is_published ?? 1),
+    }));
+  } catch {
+    return defaults;
+  }
+}
+
+export async function getExperiences(db?: D1Database, includeHidden = false): Promise<Experience[]> {
+  if (!db) return DEFAULT_EXPERIENCES;
+  try {
+    const sql = includeHidden
+      ? 'SELECT * FROM experiences ORDER BY sort_order ASC, id ASC'
+      : 'SELECT * FROM experiences WHERE is_published = 1 ORDER BY sort_order ASC, id ASC';
+    const { results } = await db.prepare(sql).all<Record<string, unknown>>();
+    if (!results) return DEFAULT_EXPERIENCES;
+    return results.map((r) => ({
+      id: Number(r.id),
+      role: String(r.role),
+      company: String(r.company),
+      location: String(r.location ?? ''),
+      start_date: String(r.start_date ?? ''),
+      end_date: String(r.end_date ?? ''),
+      is_current: Boolean(r.is_current),
+      summary: String(r.summary ?? ''),
+      highlights: safeJsonParse<string[]>(r.highlights_json as string, []),
+      odoo_versions: String(r.odoo_versions ?? ''),
+      sort_order: Number(r.sort_order ?? 0),
+      is_published: Boolean(r.is_published ?? 1),
+    }));
+  } catch {
+    return DEFAULT_EXPERIENCES;
+  }
+}
+
+export async function getSkills(db?: D1Database, includeHidden = false): Promise<Skill[]> {
+  if (!db) return DEFAULT_SKILLS;
+  try {
+    const sql = includeHidden
+      ? 'SELECT * FROM skills ORDER BY sort_order ASC, id ASC'
+      : 'SELECT * FROM skills WHERE is_published = 1 ORDER BY sort_order ASC, id ASC';
+    const { results } = await db.prepare(sql).all<Record<string, unknown>>();
+    if (!results) return DEFAULT_SKILLS;
+    return results.map((r) => ({
+      id: Number(r.id),
+      name: String(r.name),
+      category: String(r.category),
+      proficiency: String(r.proficiency ?? 'Proficient'),
+      years: String(r.years ?? ''),
+      description: String(r.description ?? ''),
+      sort_order: Number(r.sort_order ?? 0),
+      is_published: Boolean(r.is_published ?? 1),
+    }));
+  } catch {
+    return DEFAULT_SKILLS;
+  }
+}
+
+function mapProject(r: Record<string, unknown>): Project {
+  return {
+    id: Number(r.id),
+    slug: String(r.slug),
+    title: String(r.title),
+    subtitle: String(r.subtitle ?? ''),
+    client_type: String(r.client_type ?? ''),
+    odoo_version: String(r.odoo_version ?? ''),
+    role: String(r.role ?? ''),
+    summary: String(r.summary ?? ''),
+    problem: String(r.problem ?? ''),
+    contribution: String(r.contribution ?? ''),
+    outcome: String(r.outcome ?? ''),
+    technologies: safeJsonParse<string[]>(r.technologies_json as string, []),
+    modules: safeJsonParse<string[]>(r.modules_json as string, []),
+    image_url: String(r.image_url ?? ''),
+    github_url: String(r.github_url ?? ''),
+    featured: Boolean(r.featured),
+    sort_order: Number(r.sort_order ?? 0),
+    is_published: Boolean(r.is_published ?? 1),
+  };
+}
+
+export async function getProjects(db?: D1Database, includeHidden = false): Promise<Project[]> {
+  if (!db) return DEFAULT_PROJECTS;
+  try {
+    const sql = includeHidden
+      ? 'SELECT * FROM projects ORDER BY sort_order ASC, id ASC'
+      : 'SELECT * FROM projects WHERE is_published = 1 ORDER BY sort_order ASC, id ASC';
+    const { results } = await db.prepare(sql).all<Record<string, unknown>>();
+    if (!results) return DEFAULT_PROJECTS;
+    return results.map(mapProject);
+  } catch {
+    return DEFAULT_PROJECTS;
+  }
+}
+
+export async function getProjectBySlug(
+  db?: D1Database,
+  slug?: string,
+  includeHidden = false
+): Promise<Project | null> {
+  if (!slug) return null;
+  if (!db) return DEFAULT_PROJECTS.find((p) => p.slug === slug) ?? null;
+  try {
+    const sql = includeHidden
+      ? 'SELECT * FROM projects WHERE slug = ?'
+      : 'SELECT * FROM projects WHERE slug = ? AND is_published = 1';
+    const row = await db.prepare(sql).bind(slug).first<Record<string, unknown>>();
+    if (!row) return null;
+    return mapProject(row);
+  } catch {
+    return DEFAULT_PROJECTS.find((p) => p.slug === slug) ?? null;
+  }
+}
+
+export async function getServices(db?: D1Database, includeHidden = false): Promise<Service[]> {
+  if (!db) return DEFAULT_SERVICES;
+  try {
+    const sql = includeHidden
+      ? 'SELECT * FROM services ORDER BY sort_order ASC, id ASC'
+      : 'SELECT * FROM services WHERE is_published = 1 ORDER BY sort_order ASC, id ASC';
+    const { results } = await db.prepare(sql).all<Record<string, unknown>>();
+    if (!results) return DEFAULT_SERVICES;
+    return results.map((r) => ({
+      id: Number(r.id),
+      slug: String(r.slug),
+      title: String(r.title),
+      tagline: String(r.tagline ?? ''),
+      description: String(r.description ?? ''),
+      deliverables: safeJsonParse<string[]>(r.deliverables_json as string, []),
+      icon: String(r.icon ?? 'code'),
+      sort_order: Number(r.sort_order ?? 0),
+      is_published: Boolean(r.is_published ?? 1),
+    }));
+  } catch {
+    return DEFAULT_SERVICES;
+  }
+}
+
+function mapArticle(r: Record<string, unknown>): Article {
+  return {
+    id: Number(r.id),
+    slug: String(r.slug),
+    title: String(r.title),
+    excerpt: String(r.excerpt ?? ''),
+    content: String(r.content ?? ''),
+    tags: safeJsonParse<string[]>(r.tags_json as string, []),
+    cover_image: String(r.cover_image ?? ''),
+    published_at: String(r.published_at ?? ''),
+    is_published: Boolean(r.is_published ?? 1),
+    seo_title: String(r.seo_title ?? ''),
+    seo_description: String(r.seo_description ?? ''),
+  };
+}
+
+export async function getArticles(db?: D1Database, includeHidden = false): Promise<Article[]> {
+  if (!db) return DEFAULT_ARTICLES;
+  try {
+    const sql = includeHidden
+      ? 'SELECT * FROM articles ORDER BY published_at DESC, id DESC'
+      : 'SELECT * FROM articles WHERE is_published = 1 ORDER BY published_at DESC, id DESC';
+    const { results } = await db.prepare(sql).all<Record<string, unknown>>();
+    if (!results) return DEFAULT_ARTICLES;
+    return results.map(mapArticle);
+  } catch {
+    return DEFAULT_ARTICLES;
+  }
+}
+
+export async function getArticleBySlug(
+  db?: D1Database,
+  slug?: string,
+  includeHidden = false
+): Promise<Article | null> {
+  if (!slug) return null;
+  if (!db) return DEFAULT_ARTICLES.find((a) => a.slug === slug) ?? null;
+  try {
+    const sql = includeHidden
+      ? 'SELECT * FROM articles WHERE slug = ?'
+      : 'SELECT * FROM articles WHERE slug = ? AND is_published = 1';
+    const row = await db.prepare(sql).bind(slug).first<Record<string, unknown>>();
+    if (!row) return null;
+    return mapArticle(row);
+  } catch {
+    return DEFAULT_ARTICLES.find((a) => a.slug === slug) ?? null;
+  }
+}
+
+export async function getContactMessages(db?: D1Database): Promise<ContactMessage[]> {
+  if (!db) return [];
+  try {
+    const { results } = await db
+      .prepare('SELECT * FROM contact_messages ORDER BY created_at DESC, id DESC LIMIT 100')
+      .all<Record<string, unknown>>();
+    if (!results) return [];
+    return results.map((r) => ({
+      id: Number(r.id),
+      name: String(r.name),
+      email: String(r.email),
+      company: String(r.company ?? ''),
+      subject: String(r.subject ?? ''),
+      message: String(r.message),
+      created_at: String(r.created_at),
+      is_read: Boolean(r.is_read),
+    }));
+  } catch {
+    return [];
+  }
+}
+
+export async function getMediaAsset(
+  db?: D1Database,
+  assetKey?: string
+): Promise<{
+  filename: string;
+  content_type: string;
+  data_base64: string;
+  size_bytes: number;
+  updated_at: string;
+} | null> {
+  if (!db || !assetKey) return null;
+  try {
+    const row = await db
+      .prepare('SELECT * FROM media_assets WHERE asset_key = ?')
+      .bind(assetKey)
+      .first<Record<string, unknown>>();
+    if (!row) return null;
+    return {
+      filename: String(row.filename),
+      content_type: String(row.content_type),
+      data_base64: String(row.data_base64),
+      size_bytes: Number(row.size_bytes),
+      updated_at: String(row.updated_at),
+    };
+  } catch {
+    return null;
+  }
+}

@@ -1,0 +1,183 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { getSiteSettings, getSeoMeta } from '../lib/db';
+
+const db = Astro.locals.runtime?.env?.DB;
+const [settings, seo] = await Promise.all([
+  getSiteSettings(db),
+  getSeoMeta(db, 'contact'),
+]);
+---
+
+<BaseLayout settings={settings} seo={seo} currentPath="/contact">
+  <section class="bg-[#0B1528] py-16 text-white">
+    <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
+      <p class="text-xs font-semibold uppercase tracking-wider text-blue-300">Get in Touch</p>
+      <h1 class="mt-2 text-3xl font-extrabold sm:text-4xl">Contact &amp; Hire Me</h1>
+      <p class="mt-2 max-w-2xl text-base text-slate-300">
+        Open to remote Senior Odoo Developer roles, ERP Technical Lead engagements, and custom integration projects.
+      </p>
+    </div>
+  </section>
+
+  <section class="mx-auto max-w-5xl px-4 py-14 sm:px-6 lg:px-8">
+    <div class="grid gap-10 lg:grid-cols-3">
+      <div class="lg:col-span-2">
+        <form id="contact-form" class="space-y-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8">
+          <div class="grid gap-5 sm:grid-cols-2">
+            <div>
+              <label for="name" class="block text-xs font-semibold uppercase tracking-wider text-slate-600">Name *</label>
+              <input
+                id="name"
+                name="name"
+                type="text"
+                required
+                class="mt-1.5 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:border-blue-600 focus:outline-none"
+                placeholder="Your full name"
+              />
+            </div>
+            <div>
+              <label for="email" class="block text-xs font-semibold uppercase tracking-wider text-slate-600">Email *</label>
+              <input
+                id="email"
+                name="email"
+                type="email"
+                required
+                class="mt-1.5 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:border-blue-600 focus:outline-none"
+                placeholder="you@company.com"
+              />
+            </div>
+          </div>
+
+          <div class="grid gap-5 sm:grid-cols-2">
+            <div>
+              <label for="company" class="block text-xs font-semibold uppercase tracking-wider text-slate-600">Company / Team</label>
+              <input
+                id="company"
+                name="company"
+                type="text"
+                class="mt-1.5 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:border-blue-600 focus:outline-none"
+                placeholder="Optional"
+              />
+            </div>
+            <div>
+              <label for="subject" class="block text-xs font-semibold uppercase tracking-wider text-slate-600">Subject</label>
+              <input
+                id="subject"
+                name="subject"
+                type="text"
+                class="mt-1.5 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:border-blue-600 focus:outline-none"
+                placeholder="Odoo 18 Customization / Remote Role"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label for="message" class="block text-xs font-semibold uppercase tracking-wider text-slate-600">Message *</label>
+            <textarea
+              id="message"
+              name="message"
+              rows="5"
+              required
+              class="mt-1.5 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:border-blue-600 focus:outline-none"
+              placeholder="Tell me about your Odoo version, project goals, or role..."
+            ></textarea>
+          </div>
+
+          <div id="contact-status" class="hidden rounded-lg p-3 text-sm"></div>
+
+          <button
+            type="submit"
+            id="contact-submit"
+            class="w-full rounded-lg bg-blue-600 px-5 py-3 text-sm font-semibold text-white hover:bg-blue-700 transition sm:w-auto"
+          >
+            Send Message
+          </button>
+        </form>
+      </div>
+
+      <aside class="space-y-4">
+        <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs space-y-4">
+          <h2 class="text-sm font-bold uppercase tracking-wider text-slate-500">Direct Channels</h2>
+          {settings.email && (
+            <div>
+              <p class="text-xs text-slate-500">Email</p>
+              <a href={`mailto:${settings.email}`} class="text-sm font-semibold text-blue-600 hover:underline break-all">
+                {settings.email}
+              </a>
+            </div>
+          )}
+          {settings.phone && (
+            <div>
+              <p class="text-xs text-slate-500">Phone</p>
+              <p class="text-sm font-semibold text-slate-900">{settings.phone}</p>
+            </div>
+          )}
+          <div>
+            <p class="text-xs text-slate-500">Location &amp; Mode</p>
+            <p class="text-sm font-semibold text-slate-900">{settings.location} · {settings.work_preference}</p>
+          </div>
+          <div class="pt-2 space-y-2">
+            <a
+              href={settings.linkedin_url}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="block rounded-lg border border-slate-300 px-4 py-2 text-center text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            >
+              LinkedIn Profile
+            </a>
+            <a
+              href={settings.github_url}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="block rounded-lg border border-slate-300 px-4 py-2 text-center text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            >
+              GitHub (@shahbaz0907)
+            </a>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <script>
+    const form = document.getElementById('contact-form') as HTMLFormElement | null;
+    const statusEl = document.getElementById('contact-status');
+    const submitBtn = document.getElementById('contact-submit') as HTMLButtonElement | null;
+
+    form?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!statusEl || !submitBtn) return;
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Sending...';
+      statusEl.classList.add('hidden');
+
+      const data = Object.fromEntries(new FormData(form).entries());
+      try {
+        const res = await fetch('/api/contact', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data),
+        });
+        const json = await res.json();
+        statusEl.classList.remove('hidden');
+        if (res.ok) {
+          statusEl.className = 'rounded-lg bg-emerald-50 border border-emerald-200 p-3 text-sm text-emerald-800';
+          statusEl.textContent = json.message || 'Thank you! Your message has been received.';
+          form.reset();
+        } else {
+          statusEl.className = 'rounded-lg bg-red-50 border border-red-200 p-3 text-sm text-red-800';
+          statusEl.textContent = json.error || 'Could not send message. Please try again.';
+        }
+      } catch {
+        statusEl.classList.remove('hidden');
+        statusEl.className = 'rounded-lg bg-red-50 border border-red-200 p-3 text-sm text-red-800';
+        statusEl.textContent = 'Network error. Please try again.';
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Send Message';
+      }
+    });
+  </script>
+</BaseLayout>

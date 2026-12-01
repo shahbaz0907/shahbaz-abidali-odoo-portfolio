@@ -1,0 +1,72 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { getSiteSettings, getSeoMeta } from '../lib/db';
+
+const db = Astro.locals.runtime?.env?.DB;
+const [settings, seo] = await Promise.all([
+  getSiteSettings(db),
+  getSeoMeta(db, 'odoo-expertise'),
+]);
+
+const versions = [
+  { ver: 'Odoo 8 – 12', note: 'Legacy maintenance, Community & Enterprise modules, QWeb reports, Hospital Management (v12).' },
+  { ver: 'Odoo 13 – 16', note: 'Core business workflows across Sales, Purchase, Inventory, and custom API integrations.' },
+  { ver: 'Odoo 17 – 18', note: 'Odoo 18 Enterprise custom modules, Authorize.Net, EasyPost refunds, subscriptions, and pick carts.' },
+  { ver: 'Odoo 19', note: 'Active migration exposure: product/variant imports, warehouse locations, FIFO valuation, and routing concepts.' },
+];
+---
+
+<BaseLayout settings={settings} seo={seo} currentPath="/odoo-expertise">
+  <section class="bg-[#0B1528] py-16 text-white">
+    <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+      <p class="text-xs font-semibold uppercase tracking-wider text-blue-300">ERP Specialization</p>
+      <h1 class="mt-2 text-3xl font-extrabold sm:text-4xl">Odoo Expertise</h1>
+      <p class="mt-2 max-w-2xl text-base text-slate-300">
+        {settings.years_experience} of hands-on Odoo engineering across Community and Enterprise editions.
+      </p>
+    </div>
+  </section>
+
+  <section class="mx-auto max-w-6xl px-4 py-14 sm:px-6 lg:px-8 space-y-12">
+    <div>
+      <h2 class="text-2xl font-bold text-slate-900">Version Coverage</h2>
+      <div class="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {versions.map((v) => (
+          <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+            <p class="font-mono text-sm font-bold text-blue-700">{v.ver}</p>
+            <p class="mt-2 text-sm leading-relaxed text-slate-600">{v.note}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+
+    <div class="grid gap-6 md:grid-cols-2">
+      <div class="rounded-2xl border border-slate-200 bg-white p-6">
+        <h3 class="text-lg font-bold text-slate-900">Backend &amp; Architecture Strengths</h3>
+        <ul class="mt-4 space-y-2.5 text-sm text-slate-700">
+          <li>• Custom Odoo models, ORM inheritance (<code class="rounded bg-slate-100 px-1 py-0.5 font-mono text-xs">_inherit</code> / <code class="rounded bg-slate-100 px-1 py-0.5 font-mono text-xs">_inherits</code>), and computed/stored fields.</li>
+          <li>• Access Control Lists (<code class="rounded bg-slate-100 px-1 py-0.5 font-mono text-xs">ir.model.access.csv</code>), security groups, and record rules (<code class="rounded bg-slate-100 px-1 py-0.5 font-mono text-xs">ir.rule</code>).</li>
+          <li>• QWeb PDF reports, XML view inheritance, wizards (<code class="rounded bg-slate-100 px-1 py-0.5 font-mono text-xs">TransientModel</code>), and scheduled actions.</li>
+          <li>• PostgreSQL optimization, data cleanup, and migration preparation scripts.</li>
+        </ul>
+      </div>
+
+      <div class="rounded-2xl border border-slate-200 bg-white p-6">
+        <h3 class="text-lg font-bold text-slate-900">Functional &amp; Integration Domains</h3>
+        <ul class="mt-4 space-y-2.5 text-sm text-slate-700">
+          <li>• Sales, Purchase, Inventory, Warehouse locations, Pick Carts, and FIFO real-time valuation.</li>
+          <li>• Recurring Subscriptions, Gift Cards, and Loyalty Rewards workflows.</li>
+          <li>• Payment Gateways (Authorize.Net Credit Card &amp; eCheck) and Shipping (EasyPost labels &amp; refunds).</li>
+          <li>• Healthcare / Hospital Management (OPD, admissions, lab/radiology, nursing roster, WhatsApp alerts).</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="rounded-2xl border border-amber-200 bg-amber-50/70 p-6">
+      <h3 class="text-base font-bold text-slate-900">Areas of Continued Development</h3>
+      <p class="mt-2 text-sm leading-relaxed text-slate-700">
+        In keeping with an accurate representation of my skillset, my primary depth is in Python/ORM backend architecture, workflows, security, and integrations. I continue to actively expand my hands-on depth in <strong>Odoo JavaScript / OWL frontend components</strong> and <strong>advanced multi-jurisdiction accounting workflows</strong>.
+      </p>
+    </div>
+  </section>
+</BaseLayout>

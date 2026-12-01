@@ -1,0 +1,9 @@
+name = "shahbaz-abidali"
+compatibility_date = "2025-05-01"
+compatibility_flags = ["nodejs_compat"]
+pages_build_output_dir = "./dist"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "shahbaz_portfolio_db"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"

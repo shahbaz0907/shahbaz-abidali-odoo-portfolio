@@ -1,0 +1,56 @@
+import type { APIRoute } from 'astro';
+
+export const POST: APIRoute = async ({ request, locals }) => {
+  const db = locals.runtime?.env?.DB;
+  try {
+    const body = (await request.json()) as {
+      name?: string;
+      email?: string;
+      company?: string;
+      subject?: string;
+      message?: string;
+    };
+
+    const name = (body.name || '').trim();
+    const email = (body.email || '').trim();
+    const company = (body.company || '').trim();
+    const subject = (body.subject || '').trim();
+    const message = (body.message || '').trim();
+
+    if (!name || !email || !message) {
+      return new Response(JSON.stringify({ error: 'Name, email, and message are required.' }), {
+        status: 400,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return new Response(JSON.stringify({ error: 'Please provide a valid email address.' }), {
+        status: 400,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+
+    if (db) {
+      await db
+        .prepare(
+          'INSERT INTO contact_messages (name, email, company, subject, message, created_at, is_read) VALUES (?, ?, ?, ?, ?, datetime("now"), 0)'
+        )
+        .bind(name.slice(0, 120), email.slice(0, 160), company.slice(0, 120), subject.slice(0, 200), message.slice(0, 4000))
+        .run();
+    }
+
+    return new Response(
+      JSON.stringify({
+        ok: true,
+        message: 'Thank you for reaching out! Your message has been saved.',
+      }),
+      { status: 200, headers: { 'Content-Type': 'application/json' } }
+    );
+  } catch {
+    return new Response(JSON.stringify({ error: 'Failed to process contact submission.' }), {
+      status: 500,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }
+};

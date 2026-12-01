@@ -1,0 +1,120 @@
+---
+import '../../styles/global.css';
+import { getAuthConfigStatus, verifySession } from '../../lib/auth';
+
+const env = Astro.locals.runtime?.env;
+const existingSession = await verifySession(Astro.request, env);
+if (existingSession) {
+  return Astro.redirect('/admin');
+}
+
+const status = getAuthConfigStatus(env);
+const errorParam = Astro.url.searchParams.get('error');
+
+const errorMessages: Record<string, string> = {
+  oauth_not_configured: 'GitHub OAuth environment secrets are not configured yet.',
+  invalid_state: 'OAuth state mismatch. Please try signing in again.',
+  oauth_token_failed: 'GitHub OAuth token exchange failed.',
+  github_user_failed: 'Could not verify GitHub user profile.',
+  unauthorized_user: `Access denied. Only GitHub user @${status.allowedUser} is authorized.`,
+  oauth_exception: 'Authentication error occurred. Please try again.',
+};
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>Admin Login | Shahbaz Abidali Portfolio</title>
+  </head>
+  <body class="min-h-screen bg-[#0B1528] flex items-center justify-center p-4 text-slate-900">
+    <div class="w-full max-w-md rounded-2xl border border-slate-700 bg-white p-8 shadow-2xl">
+      <div class="flex items-center gap-3">
+        <img src="/favicon.svg" alt="SA Monogram" class="h-10 w-10 rounded-lg" />
+        <div>
+          <h1 class="text-xl font-bold text-slate-900">Portfolio Admin CMS</h1>
+          <p class="text-xs text-slate-500">Protected content management dashboard</p>
+        </div>
+      </div>
+
+      {errorParam && (
+        <div class="mt-5 rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-800">
+          {errorMessages[errorParam] || 'Authentication failed.'}
+        </div>
+      )}
+
+      <div class="mt-6 space-y-4">
+        {status.hasGithubOAuth && status.hasSessionSecret ? (
+          <a
+            href="/api/auth/login"
+            class="flex w-full items-center justify-center gap-2.5 rounded-lg bg-slate-900 px-4 py-3 text-sm font-semibold text-white hover:bg-slate-800 transition"
+          >
+            <svg class="h-5 w-5" fill="currentColor" viewBox="0 0 24 24">
+              <path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z" />
+            </svg>
+            Sign in with GitHub (@{status.allowedUser})
+          </a>
+        ) : (
+          <div class="rounded-lg border border-amber-200 bg-amber-50 p-4 text-xs leading-relaxed text-amber-900">
+            <p class="font-bold">GitHub OAuth Setup Required</p>
+            <p class="mt-1">
+              Configure <code class="font-mono">GITHUB_CLIENT_ID</code>, <code class="font-mono">GITHUB_CLIENT_SECRET</code>, <code class="font-mono">ALLOWED_GITHUB_USERNAME</code>, and <code class="font-mono">SESSION_SECRET</code> in Cloudflare Pages environment secrets to enable GitHub sign-in.
+            </p>
+          </div>
+        )}
+
+        {status.hasTokenFallback && status.hasSessionSecret && (
+          <form id="token-login-form" class="space-y-3 border-t border-slate-200 pt-4">
+            <label for="token" class="block text-xs font-semibold uppercase tracking-wider text-slate-600">
+              Admin Access Token
+            </label>
+            <input
+              id="token"
+              name="token"
+              type="password"
+              required
+              class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-600 focus:outline-none"
+              placeholder="Enter configured ADMIN_ACCESS_TOKEN"
+            />
+            <p id="token-err" class="hidden text-xs text-red-600"></p>
+            <button
+              type="submit"
+              class="w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 transition"
+            >
+              Sign in with Token
+            </button>
+          </form>
+        )}
+      </div>
+
+      <div class="mt-6 border-t border-slate-100 pt-4 text-center">
+        <a href="/" class="text-xs font-medium text-slate-500 hover:text-slate-800">
+          &larr; Return to Public Portfolio
+        </a>
+      </div>
+    </div>
+
+    <script>
+      const form = document.getElementById('token-login-form') as HTMLFormElement | null;
+      const errEl = document.getElementById('token-err');
+      form?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const token = (new FormData(form).get('token') as string) || '';
+        const res = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ token }),
+        });
+        if (res.ok) {
+          window.location.href = '/admin';
+        } else if (errEl) {
+          const data = await res.json();
+          errEl.textContent = data.error || 'Login failed.';
+          errEl.classList.remove('hidden');
+        }
+      });
+    </script>
+  </body>
+</html>

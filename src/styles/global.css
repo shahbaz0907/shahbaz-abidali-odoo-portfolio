@@ -1,0 +1,84 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    color: #0f172a;
+    background-color: #f8fafc;
+  }
+
+  body {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    -webkit-font-smoothing: antialiased;
+  }
+}
+
+.prose-erp h2 {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #0f172a;
+  margin-top: 2rem;
+  margin-bottom: 0.75rem;
+}
+
+.prose-erp h3 {
+  font-size: 1.2rem;
+  font-weight: 600;
+  color: #1e293b;
+  margin-top: 1.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.prose-erp p {
+  color: #334155;
+  line-height: 1.75;
+  margin-bottom: 1rem;
+}
+
+.prose-erp ul,
+.prose-erp ol {
+  margin-left: 1.25rem;
+  margin-bottom: 1rem;
+  color: #334155;
+  line-height: 1.7;
+}
+
+.prose-erp ul {
+  list-style-type: disc;
+}
+
+.prose-erp ol {
+  list-style-type: decimal;
+}
+
+.prose-erp code {
+  font-family: var(--font-mono);
+  font-size: 0.875em;
+  background-color: #e2e8f0;
+  color: #0f172a;
+  padding: 0.15rem 0.35rem;
+  border-radius: 0.25rem;
+}
+
+.prose-erp pre {
+  background-color: #0f172a;
+  color: #f8fafc;
+  padding: 1rem;
+  border-radius: 0.5rem;
+  overflow-x: auto;
+  margin-bottom: 1.25rem;
+}
+
+.prose-erp pre code {
+  background-color: transparent;
+  color: inherit;
+  padding: 0;
+}

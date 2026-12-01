@@ -1,0 +1,69 @@
+%PDF-1.4
+1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj
+2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj
+3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >> endobj
+4 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj
+5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >> endobj
+6 0 obj << /Length 3938 >> stream
+BT /F2 18 Tf 50 760 Td (SHAHBAZ ABIDALI) Tj ET
+BT /F2 11 Tf 50 742 Td (Senior Odoo Developer | ERP Technical Lead | Python Developer) Tj ET
+BT /F1 9.5 Tf 50 727 Td (India \(Remote - International Clients & Teams\) | dev.shahbazmomin70@gmail.com) Tj ET
+BT /F1 9.5 Tf 50 714 Td (GitHub: https://github.com/shahbaz0907 | LinkedIn: linkedin.com/in/shahbaz-abidali-8ba572128) Tj ET
+0.75 w 50 704 m 562 704 l S
+BT /F2 11 Tf 50 692 Td (PROFESSIONAL SUMMARY) Tj ET
+BT /F1 9.5 Tf 50 678 Td (Senior Odoo Developer and ERP Technical Lead with approximately 8 years of experience) Tj ET
+BT /F1 9.5 Tf 50 665 Td (designing, customizing, integrating, and maintaining Odoo ERP systems across Odoo 8 through) Tj ET
+BT /F1 9.5 Tf 50 652 Td (Odoo 18, with Odoo 19 migration and development exposure. Focused on clean Odoo ORM) Tj ET
+BT /F1 9.5 Tf 50 639 Td (architecture, payment and shipping integrations, inventory workflows, and reliable) Tj ET
+BT /F1 9.5 Tf 50 626 Td (production operations.) Tj ET
+0.75 w 50 613 m 562 613 l S
+BT /F2 11 Tf 50 601 Td (TECHNICAL SKILLS) Tj ET
+BT /F1 9.5 Tf 50 587 Td (Odoo & Backend: Python, PostgreSQL, Odoo ORM, Models, Views, Security \(ACL & Record Rules\),) Tj ET
+BT /F1 9.5 Tf 50 575 Td (QWeb, XML) Tj ET
+BT /F1 9.5 Tf 50 563 Td (Functional Domains: Sales, Purchase, Inventory, Subscriptions, Warehouse Pick Carts, FIFO) Tj ET
+BT /F1 9.5 Tf 50 551 Td (Valuation) Tj ET
+BT /F1 9.5 Tf 50 539 Td (Integrations: REST APIs, Authorize.Net \(Credit Card & eCheck\), EasyPost Shipping & Refunds,) Tj ET
+BT /F1 9.5 Tf 50 527 Td (WhatsApp) Tj ET
+BT /F1 9.5 Tf 50 515 Td (Web & DevOps: HTML, CSS, JavaScript, Git, GitHub, Docker, Linux, Cloudflare, Reverse Proxies) Tj ET
+BT /F1 9.5 Tf 50 503 Td (Continued Growth: Odoo JavaScript / OWL Framework, Advanced Accounting Workflows) Tj ET
+0.75 w 50 491 m 562 491 l S
+BT /F2 11 Tf 50 479 Td (PROFESSIONAL EXPERIENCE) Tj ET
+BT /F2 10 Tf 50 465 Td (Senior Odoo Developer & ERP Technical Lead | Remote / International Teams \(Approx. 8 Years\)) Tj ET
+BT /F1 9.5 Tf 56 452 Td (- Designed and maintained custom Odoo modules across versions 8 through 18, plus Odoo 19) Tj ET
+BT /F1 9.5 Tf 56 440 Td (migration exposure.) Tj ET
+BT /F1 9.5 Tf 56 428 Td (- Built Authorize.Net payment flows, EasyPost shipping/refund automation, and) Tj ET
+BT /F1 9.5 Tf 56 416 Td (subscription workflows.) Tj ET
+BT /F1 9.5 Tf 56 404 Td (- Executed Odoo 19 data cleanup, product/variant imports, warehouse mapping, and FIFO) Tj ET
+BT /F1 9.5 Tf 56 392 Td (valuation setup.) Tj ET
+BT /F1 9.5 Tf 56 380 Td (- Customized Odoo 12 Community Hospital Management workflows \(OPD, diagnostics, rosters,) Tj ET
+BT /F1 9.5 Tf 56 368 Td (WhatsApp alerts\).) Tj ET
+BT /F1 9.5 Tf 56 356 Td (- Managed Git workflows, Dockerized environments, Linux servers, reverse proxies, and) Tj ET
+BT /F1 9.5 Tf 56 344 Td (Cloudflare.) Tj ET
+0.75 w 50 332 m 562 332 l S
+BT /F2 11 Tf 50 320 Td (SELECTED PROJECTS) Tj ET
+BT /F2 10 Tf 50 306 Td (Nature's Warehouse - Odoo 18 Enterprise) Tj ET
+BT /F1 9.5 Tf 56 294 Td (- Custom modules: sale_auth_flow, sale_subscription_custom_sale, stock_pick_cart,) Tj ET
+BT /F1 9.5 Tf 56 282 Td (nature_giftcards_rewards, easypost_refund_on_cancel.) Tj ET
+BT /F2 10 Tf 50 270 Td (Ecologic - Odoo 19 Migration & Inventory Valuation) Tj ET
+BT /F1 9.5 Tf 56 258 Td (- Product/variant imports, stock locations, warehouse setup, FIFO & real-time valuation,) Tj ET
+BT /F1 9.5 Tf 56 246 Td (data cleanup.) Tj ET
+BT /F2 10 Tf 50 234 Td (SIHDC - Hospital Management System \(Odoo 12 Community\)) Tj ET
+BT /F1 9.5 Tf 56 222 Td (- OPD, admissions, laboratory/radiology QWeb reports, nursing duty roster, payments,) Tj ET
+BT /F1 9.5 Tf 56 210 Td (WhatsApp alerts.) Tj ET
+BT /F2 10 Tf 50 198 Td (Odoo 19 Stock Allocation & Route Optimization) Tj ET
+BT /F1 9.5 Tf 56 186 Td (- Stock allocation planning, delivery route planning, and Google Maps / Mapbox) Tj ET
+BT /F1 9.5 Tf 56 174 Td (integration concepts.) Tj ET
+endstream endobj
+xref
+0 7
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000251 00000 n 
+0000000321 00000 n 
+0000000396 00000 n 
+trailer << /Size 7 /Root 1 0 R >>
+startxref
+4386
+%%EOF
