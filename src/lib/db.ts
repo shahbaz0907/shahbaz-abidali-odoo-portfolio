@@ -140,11 +140,54 @@ export async function getExperiences(db?: D1Database, includeHidden = false): Pr
     } else {
       const shadail = results.find((r) => String(r.company) === 'Shadail Technology Pvt Ltd');
       if (shadail && !String(shadail.highlights_json || '').includes('Ecologic Furniture')) {
-        const updated = DEFAULT_EXPERIENCES[0];
+        const updated = DEFAULT_EXPERIENCES.find((e) => e.company === 'Shadail Technology Pvt Ltd')!;
         await db
           .prepare('UPDATE experiences SET highlights_json = ?, odoo_versions = ? WHERE id = ?')
           .bind(JSON.stringify(updated.highlights), updated.odoo_versions, Number(shadail.id))
           .run();
+        ({ results } = await db.prepare(sql).all<Record<string, unknown>>());
+      }
+
+      const karimi2026 = results.find(
+        (r) => String(r.company).toLowerCase().includes('karimi infotech') && String(r.start_date) === 'Oct 2026'
+      );
+      if (!karimi2026) {
+        const exp2026 = DEFAULT_EXPERIENCES[0];
+        await db
+          .prepare(
+            `INSERT INTO experiences (role, company, location, start_date, end_date, is_current, summary, highlights_json, odoo_versions, sort_order, is_published)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+          )
+          .bind(
+            exp2026.role,
+            exp2026.company,
+            exp2026.location,
+            exp2026.start_date,
+            exp2026.end_date,
+            1,
+            exp2026.summary,
+            JSON.stringify(exp2026.highlights),
+            exp2026.odoo_versions,
+            0,
+            1
+          )
+          .run();
+        const oldKarimi = results.find((r) => String(r.company) === 'Karimi Infotect');
+        if (oldKarimi) {
+          const updatedOld = DEFAULT_EXPERIENCES.find(
+            (e) => e.company === 'Karimi Infotech' && e.start_date === 'May 2023'
+          )!;
+          await db
+            .prepare('UPDATE experiences SET company = ?, summary = ?, highlights_json = ?, odoo_versions = ? WHERE id = ?')
+            .bind(
+              updatedOld.company,
+              updatedOld.summary,
+              JSON.stringify(updatedOld.highlights),
+              updatedOld.odoo_versions,
+              Number(oldKarimi.id)
+            )
+            .run();
+        }
         ({ results } = await db.prepare(sql).all<Record<string, unknown>>());
       }
     }

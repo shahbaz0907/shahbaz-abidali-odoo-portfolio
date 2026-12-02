@@ -135,6 +135,25 @@ export const DEFAULT_SEO_META: Record<string, SeoMeta> = {
 
 export const DEFAULT_EXPERIENCES: Experience[] = [
   {
+    id: 8,
+    role: 'Senior Odoo Developer',
+    company: 'Karimi Infotech',
+    location: 'Remote | Part-time Freelancer',
+    start_date: 'Oct 2026',
+    end_date: 'Present',
+    is_current: true,
+    summary:
+      'Leading Ourenglish (Odoo 18 Community) website-to-backend cash payment workflows, cross-version Odoo v13→v18 student synchronization, and discount approval automation.',
+    highlights: [
+      'Ourenglish (Odoo 18 Community): Developed a custom cash payment registration module from website to backend, linked directly to the Odoo v13 student master in Ourmeli.',
+      'Ourenglish: Built cross-version student data synchronization from Odoo v13 to Odoo v18, ensuring exact data matching and integrity.',
+      'Ourenglish: Implemented a discount approval workflow and applied approved discounts directly at the time of cash register payment.',
+    ],
+    odoo_versions: 'Odoo 18 Community (linked to v13)',
+    sort_order: 0,
+    is_published: true,
+  },
+  {
     id: 1,
     role: 'Senior Odoo Developer',
     company: 'Shadail Technology Pvt Ltd',
@@ -222,19 +241,20 @@ export const DEFAULT_EXPERIENCES: Experience[] = [
   {
     id: 5,
     role: 'Sr. Odoo Developer',
-    company: 'Karimi Infotect',
+    company: 'Karimi Infotech',
     location: 'India | Part-time',
     start_date: 'May 2023',
     end_date: 'Aug 2024',
     is_current: false,
     summary:
-      'Architected a multi-company Odoo environment supporting diverse academic and operational programs across a multi-campus organization.',
+      'Architected a multi-company Odoo environment supporting diverse academic and operational programs across a multi-campus organization (Ourmeli).',
     highlights: [
       'Developed and implemented a multi-company Odoo environment supporting operations across multiple campuses.',
       'Customized modules for Campus Management, Financial Management, HR, Inventory & Procurement, and Student/Program Management.',
       'Monitored and optimized system performance to ensure reliable multi-campus operations.',
+      'Ourmeli (Odoo 13 Community): Worked on core campus technical models including Student, HR, Campus, Helpdesk, Exam, and Attendance.',
     ],
-    odoo_versions: 'Odoo 15 / 16',
+    odoo_versions: 'Odoo 13 Community',
     sort_order: 5,
     is_published: true,
   },
@@ -541,5 +561,18 @@ export const DEFAULT_ARTICLES: Article[] = [
     is_published: true,
     seo_title: 'Odoo v18 to v19 Migration & Replenishment Automation | Shahbaz Abidali',
     seo_description: 'Case notes on Odoo v18→v19 migration, SO→Allocation→PO replenishment linked to SLP, and Multi-CC Master.',
+  },
+  {
+    id: 10,
+    slug: 'cross-version-odoo-13-to-18-student-sync-and-cash-register',
+    title: 'Cross-Version Odoo v13 to v18 Student Sync & Website Cash Register Discounts',
+    excerpt: 'Connecting Ourenglish (Odoo 18 Community) with Ourmeli (Odoo 13 Community) for exact student data synchronization, cash payment registration, and discount approvals.',
+    content: '## Bridging Odoo 13 and Odoo 18 in Education ERP\n\nFor **Karimi Infotech**, the **Ourenglish** platform (Odoo 18 Community) needed to work seamlessly alongside the established **Ourmeli** campus ERP (Odoo 13 Community).\n\n### Technical Implementation\n\n1. **Exact Student Master Sync (v13 → v18):** Built reliable cross-version synchronization scripts/APIs to fetch student records from Ourmeli (v13) into Ourenglish (v18) with strict validation for a 1:1 data match.\n2. **Website-to-Backend Cash Payment Register:** Created a custom cash payment registration module bridging website submissions directly into Odoo 18 backend accounting/cash register workflows linked to the v13 student master.\n3. **Approved Discount Application:** Added a multi-step discount approval process so only approved discounts are automatically applied at the moment of cash register payment.',
+    tags: ['Odoo 18', 'Odoo 13', 'Karimi Infotech', 'Ourenglish', 'Ourmeli'],
+    cover_image: '',
+    published_at: '2026-12-02',
+    is_published: true,
+    seo_title: 'Cross-Version Odoo v13 to v18 Student Sync & Cash Register | Shahbaz Abidali',
+    seo_description: 'Integrating Ourenglish (Odoo 18) with Ourmeli (Odoo 13) for student sync, cash payments, and discount approvals.',
   },
 ];
