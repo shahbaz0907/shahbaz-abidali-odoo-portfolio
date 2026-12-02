@@ -256,6 +256,10 @@ const allTags = Array.from(new Set(articles.flatMap((a) => a.tags))).sort();
       });
     });
 
+    const initialQ = new URLSearchParams(window.location.search).get('q');
+    if (initialQ && searchInput) {
+      searchInput.value = initialQ;
+    }
     applyFilterAndSort(true);
   </script>
 </BaseLayout>

@@ -6,12 +6,66 @@ interface Props {
   settings: SiteSettings;
   seo?: Partial<SeoMeta>;
   currentPath?: string;
+  extraSchema?: Record<string, unknown> | Record<string, unknown>[];
 }
 
-const { settings, seo, currentPath = '/' } = Astro.props;
+const { settings, seo, currentPath = '/', extraSchema } = Astro.props;
 const title = seo?.title || `${settings.name} | ${settings.headline}`;
 const description = seo?.description || settings.intro;
 const canonicalUrl = Astro.url.href;
+const origin = Astro.url.origin;
+const ogImage = seo?.og_image || `${origin}/api/profile-photo`;
+
+const baseSchemas: Record<string, unknown>[] = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'Person',
+    name: settings.name,
+    alternateName: ['Shahbaz Momin', 'shahbaz0907'],
+    jobTitle: settings.headline,
+    description: settings.intro,
+    url: origin,
+    image: `${origin}/api/profile-photo`,
+    address: {
+      '@type': 'PostalAddress',
+      addressCountry: 'IN',
+      addressRegion: settings.location,
+    },
+    sameAs: [settings.github_url, settings.linkedin_url].filter(Boolean),
+    knowsAbout: [
+      'Odoo ERP',
+      'Odoo 8 to Odoo 19',
+      'Python',
+      'PostgreSQL',
+      'Odoo ORM',
+      'REST API Integrations',
+      'Authorize.Net',
+      'EasyPost Shipping',
+      'Hospital Management System',
+      'Odoo Migration',
+      'Docker',
+      'Cloudflare',
+    ],
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    name: `${settings.name} — Senior Odoo Developer Portfolio`,
+    url: origin,
+    potentialAction: {
+      '@type': 'SearchAction',
+      target: `${origin}/blog?q={search_term_string}`,
+      'query-input': 'required name=search_term_string',
+    },
+  },
+];
+
+const extraList = extraSchema
+  ? Array.isArray(extraSchema)
+    ? extraSchema
+    : [extraSchema]
+  : [];
+const allSchemas = [...baseSchemas, ...extraList];
 
 const navLinks = [
   { href: '/', label: 'Home' },
@@ -36,20 +90,32 @@ const navLinks = [
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>{title}</title>
     <meta name="description" content={description} />
+    <meta name="author" content={settings.name} />
+    <meta name="keywords" content="Shahbaz Abidali, Shahbaz Momin, Senior Odoo Developer, Odoo Technical Lead, Odoo 18 Developer, Odoo 19 Migration, Odoo ERP Consultant India, Remote Odoo Developer, Python PostgreSQL Odoo, Authorize.Net Odoo, EasyPost Odoo, Hospital Management System Odoo" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+    <meta name="theme-color" content="#0B1528" />
     <link rel="canonical" href={canonicalUrl} />
+    <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
 
     <!-- Open Graph -->
     <meta property="og:type" content="website" />
+    <meta property="og:locale" content="en_US" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonicalUrl} />
     <meta property="og:site_name" content={settings.name} />
-    {seo?.og_image && <meta property="og:image" content={seo.og_image} />}
+    <meta property="og:image" content={ogImage} />
 
     <!-- Twitter -->
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
+
+    <!-- Structured Data (JSON-LD) -->
+    {allSchemas.map((schema) => (
+      <script type="application/ld+json" set:html={JSON.stringify(schema)} />
+    ))}
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
