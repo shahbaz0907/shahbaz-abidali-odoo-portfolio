@@ -106,8 +106,39 @@ export async function getExperiences(db?: D1Database, includeHidden = false): Pr
     const sql = includeHidden
       ? 'SELECT * FROM experiences ORDER BY sort_order ASC, id ASC'
       : 'SELECT * FROM experiences WHERE is_published = 1 ORDER BY sort_order ASC, id ASC';
-    const { results } = await db.prepare(sql).all<Record<string, unknown>>();
+    let { results } = await db.prepare(sql).all<Record<string, unknown>>();
     if (!results) return DEFAULT_EXPERIENCES;
+
+    // Auto-upgrade legacy single generic placeholder row to verified company-wise experiences
+    if (
+      results.length === 1 &&
+      String(results[0].company) === 'Remote / International ERP Consulting & Product Teams'
+    ) {
+      await db.prepare('DELETE FROM experiences WHERE id = ?').bind(Number(results[0].id)).run();
+      for (const exp of DEFAULT_EXPERIENCES) {
+        await db
+          .prepare(
+            `INSERT INTO experiences (role, company, location, start_date, end_date, is_current, summary, highlights_json, odoo_versions, sort_order, is_published)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+          )
+          .bind(
+            exp.role,
+            exp.company,
+            exp.location,
+            exp.start_date,
+            exp.end_date,
+            exp.is_current ? 1 : 0,
+            exp.summary,
+            JSON.stringify(exp.highlights),
+            exp.odoo_versions,
+            exp.sort_order,
+            exp.is_published ? 1 : 0
+          )
+          .run();
+      }
+      ({ results } = await db.prepare(sql).all<Record<string, unknown>>());
+    }
+
     return results.map((r) => ({
       id: Number(r.id),
       role: String(r.role),
@@ -252,8 +283,34 @@ export async function getArticles(db?: D1Database, includeHidden = false): Promi
     const sql = includeHidden
       ? 'SELECT * FROM articles ORDER BY published_at DESC, id DESC'
       : 'SELECT * FROM articles WHERE is_published = 1 ORDER BY published_at DESC, id DESC';
-    const { results } = await db.prepare(sql).all<Record<string, unknown>>();
+    let { results } = await db.prepare(sql).all<Record<string, unknown>>();
     if (!results) return DEFAULT_ARTICLES;
+
+    // Auto-seed new company-based articles if only initial 2 seed articles exist
+    if (results.length <= 2) {
+      for (const art of DEFAULT_ARTICLES) {
+        await db
+          .prepare(
+            `INSERT OR IGNORE INTO articles (slug, title, excerpt, content, tags_json, cover_image, published_at, is_published, seo_title, seo_description)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+          )
+          .bind(
+            art.slug,
+            art.title,
+            art.excerpt,
+            art.content,
+            JSON.stringify(art.tags),
+            art.cover_image,
+            art.published_at,
+            art.is_published ? 1 : 0,
+            art.seo_title,
+            art.seo_description
+          )
+          .run();
+      }
+      ({ results } = await db.prepare(sql).all<Record<string, unknown>>());
+    }
+
     return results.map(mapArticle);
   } catch {
     return DEFAULT_ARTICLES;
