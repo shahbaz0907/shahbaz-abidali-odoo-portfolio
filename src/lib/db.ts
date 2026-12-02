@@ -109,7 +109,7 @@ export async function getExperiences(db?: D1Database, includeHidden = false): Pr
     let { results } = await db.prepare(sql).all<Record<string, unknown>>();
     if (!results) return DEFAULT_EXPERIENCES;
 
-    // Auto-upgrade legacy single generic placeholder row to verified company-wise experiences
+    // Auto-upgrade legacy single generic placeholder row OR sync Ecologic Furniture update to Shadail Technology
     if (
       results.length === 1 &&
       String(results[0].company) === 'Remote / International ERP Consulting & Product Teams'
@@ -137,6 +137,16 @@ export async function getExperiences(db?: D1Database, includeHidden = false): Pr
           .run();
       }
       ({ results } = await db.prepare(sql).all<Record<string, unknown>>());
+    } else {
+      const shadail = results.find((r) => String(r.company) === 'Shadail Technology Pvt Ltd');
+      if (shadail && !String(shadail.highlights_json || '').includes('Ecologic Furniture')) {
+        const updated = DEFAULT_EXPERIENCES[0];
+        await db
+          .prepare('UPDATE experiences SET highlights_json = ?, odoo_versions = ? WHERE id = ?')
+          .bind(JSON.stringify(updated.highlights), updated.odoo_versions, Number(shadail.id))
+          .run();
+        ({ results } = await db.prepare(sql).all<Record<string, unknown>>());
+      }
     }
 
     return results.map((r) => ({
@@ -286,8 +296,8 @@ export async function getArticles(db?: D1Database, includeHidden = false): Promi
     let { results } = await db.prepare(sql).all<Record<string, unknown>>();
     if (!results) return DEFAULT_ARTICLES;
 
-    // Auto-seed new company-based articles if only initial 2 seed articles exist
-    if (results.length <= 2) {
+    // Auto-seed new company-based articles if fewer than total default articles exist
+    if (results.length < DEFAULT_ARTICLES.length) {
       for (const art of DEFAULT_ARTICLES) {
         await db
           .prepare(
