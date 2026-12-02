@@ -27,7 +27,7 @@ const allTags = Array.from(new Set(articles.flatMap((a) => a.tags))).sort();
   <section class="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8 space-y-6">
     <!-- Filter Controls -->
     <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-4">
-      <div class="grid gap-4 sm:grid-cols-3">
+      <div class="grid gap-4 sm:grid-cols-4">
         <div class="sm:col-span-2">
           <label for="blog-search" class="block text-xs font-semibold uppercase tracking-wider text-slate-500">Search Articles</label>
           <input
@@ -46,6 +46,17 @@ const allTags = Array.from(new Set(articles.flatMap((a) => a.tags))).sort();
             <option value="newest">Newest First</option>
             <option value="oldest">Oldest First</option>
             <option value="title">Title (A–Z)</option>
+          </select>
+        </div>
+        <div>
+          <label for="blog-per-page" class="block text-xs font-semibold uppercase tracking-wider text-slate-500">Per Page</label>
+          <select
+            id="blog-per-page"
+            class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-blue-600 focus:outline-none"
+          >
+            <option value="10" selected>10 blogs</option>
+            <option value="20">20 blogs</option>
+            <option value="30">30 blogs</option>
           </select>
         </div>
       </div>
@@ -130,22 +141,35 @@ const allTags = Array.from(new Set(articles.flatMap((a) => a.tags))).sort();
         No articles match your current filter.
       </div>
     </div>
+
+    <!-- Pagination Controls -->
+    <div id="blog-pagination" class="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white px-5 py-3.5 text-xs shadow-xs">
+      <p id="blog-page-info" class="font-medium text-slate-600"></p>
+      <div id="blog-page-buttons" class="flex flex-wrap items-center gap-1.5"></div>
+    </div>
   </section>
 
   <script>
     const searchInput = document.getElementById('blog-search') as HTMLInputElement;
     const sortSelect = document.getElementById('blog-sort') as HTMLSelectElement;
+    const perPageSelect = document.getElementById('blog-per-page') as HTMLSelectElement;
     const tbody = document.getElementById('blog-table-body')!;
     const emptyEl = document.getElementById('blog-empty')!;
     const countEl = document.getElementById('blog-count')!;
+    const paginationEl = document.getElementById('blog-pagination')!;
+    const pageInfoEl = document.getElementById('blog-page-info')!;
+    const pageBtnsEl = document.getElementById('blog-page-buttons')!;
     const tagBtns = document.querySelectorAll('.tag-filter-btn');
 
     let activeTag = '';
+    let currentPage = 1;
     const rows = Array.from(tbody.querySelectorAll('.blog-row')) as HTMLTableRowElement[];
 
-    function applyFilterAndSort() {
+    function applyFilterAndSort(resetPage = false) {
+      if (resetPage) currentPage = 1;
       const q = (searchInput.value || '').trim().toLowerCase();
       const sortMode = sortSelect.value;
+      const perPage = Number(perPageSelect?.value || 10);
 
       const sorted = [...rows].sort((a, b) => {
         if (sortMode === 'title') {
@@ -156,7 +180,7 @@ const allTags = Array.from(new Set(articles.flatMap((a) => a.tags))).sort();
         return sortMode === 'oldest' ? da.localeCompare(db) : db.localeCompare(da);
       });
 
-      let visibleCount = 0;
+      const matched: HTMLTableRowElement[] = [];
       sorted.forEach((row) => {
         tbody.appendChild(row);
         const title = row.dataset.title || '';
@@ -165,18 +189,59 @@ const allTags = Array.from(new Set(articles.flatMap((a) => a.tags))).sort();
 
         const matchesQuery = !q || title.includes(q) || excerpt.includes(q) || tags.some((t) => t.includes(q));
         const matchesTag = !activeTag || tags.includes(activeTag.toLowerCase());
-        const show = matchesQuery && matchesTag;
-
-        row.classList.toggle('hidden', !show);
-        if (show) visibleCount++;
+        if (matchesQuery && matchesTag) {
+          matched.push(row);
+        } else {
+          row.classList.add('hidden');
+        }
       });
 
-      emptyEl.classList.toggle('hidden', visibleCount > 0);
-      countEl.textContent = `Showing ${visibleCount} of ${rows.length}`;
+      const totalMatched = matched.length;
+      const totalPages = Math.max(1, Math.ceil(totalMatched / perPage));
+      if (currentPage > totalPages) currentPage = totalPages;
+
+      const startIdx = (currentPage - 1) * perPage;
+      const endIdx = startIdx + perPage;
+
+      matched.forEach((row, idx) => {
+        const inPage = idx >= startIdx && idx < endIdx;
+        row.classList.toggle('hidden', !inPage);
+      });
+
+      emptyEl.classList.toggle('hidden', totalMatched > 0);
+      countEl.textContent = `Showing ${totalMatched === 0 ? 0 : startIdx + 1}–${Math.min(endIdx, totalMatched)} of ${totalMatched}`;
+
+      paginationEl.classList.toggle('hidden', totalMatched === 0);
+      pageInfoEl.textContent = `Page ${currentPage} of ${totalPages} (${perPage} per page)`;
+
+      pageBtnsEl.innerHTML = '';
+      const makeBtn = (label: string, page: number, disabled = false, active = false) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = label;
+        b.disabled = disabled;
+        b.className = active
+          ? 'rounded-lg bg-slate-900 px-3 py-1.5 font-semibold text-white'
+          : disabled
+          ? 'rounded-lg border border-slate-200 px-3 py-1.5 text-slate-300 cursor-not-allowed'
+          : 'rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-medium text-slate-700 hover:bg-slate-50 transition';
+        b.addEventListener('click', () => {
+          currentPage = page;
+          applyFilterAndSort(false);
+        });
+        return b;
+      };
+
+      pageBtnsEl.appendChild(makeBtn('Prev', currentPage - 1, currentPage <= 1));
+      for (let p = 1; p <= totalPages; p++) {
+        pageBtnsEl.appendChild(makeBtn(String(p), p, false, p === currentPage));
+      }
+      pageBtnsEl.appendChild(makeBtn('Next', currentPage + 1, currentPage >= totalPages));
     }
 
-    searchInput?.addEventListener('input', applyFilterAndSort);
-    sortSelect?.addEventListener('change', applyFilterAndSort);
+    searchInput?.addEventListener('input', () => applyFilterAndSort(true));
+    sortSelect?.addEventListener('change', () => applyFilterAndSort(true));
+    perPageSelect?.addEventListener('change', () => applyFilterAndSort(true));
 
     tagBtns.forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -187,8 +252,10 @@ const allTags = Array.from(new Set(articles.flatMap((a) => a.tags))).sort();
             ? 'tag-filter-btn rounded-full bg-slate-900 px-3 py-1 text-xs font-semibold text-white transition'
             : 'tag-filter-btn rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-700 hover:border-blue-400 transition';
         });
-        applyFilterAndSort();
+        applyFilterAndSort(true);
       });
     });
+
+    applyFilterAndSort(true);
   </script>
 </BaseLayout>
