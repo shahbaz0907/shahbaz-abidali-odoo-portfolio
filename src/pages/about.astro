@@ -2,13 +2,14 @@
 import { getCfEnv } from '../lib/env';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import ProfileRatingCard from '../components/ProfileRatingCard.astro';
-import { getSiteSettings, getSeoMeta, getProfileReviews } from '../lib/db';
+import { getSiteSettings, getSeoMeta, getProfileReviews, getProfileRatingStats } from '../lib/db';
 
 const db = getCfEnv().DB;
-const [settings, seo, reviews] = await Promise.all([
+const [settings, seo, reviews, ratingStats] = await Promise.all([
   getSiteSettings(db),
   getSeoMeta(db, 'about'),
   getProfileReviews(db),
+  getProfileRatingStats(db),
 ]);
 
 const paragraphs = settings.about_content.split(/\n\s*\n/).filter(Boolean);
@@ -43,7 +44,7 @@ const paragraphs = settings.about_content.split(/\n\s*\n/).filter(Boolean);
       </div>
 
       <aside class="space-y-6">
-        <ProfileRatingCard name={settings.name} reviews={reviews} dark={false} />
+        <ProfileRatingCard name={settings.name} reviews={reviews} ratingStats={ratingStats} dark={false} />
         <div class="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
           <h3 class="text-sm font-bold uppercase tracking-wider text-slate-500">Quick Profile</h3>
           <dl class="mt-4 space-y-3 text-sm">

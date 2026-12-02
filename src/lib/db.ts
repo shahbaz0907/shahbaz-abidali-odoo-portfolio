@@ -490,6 +490,20 @@ export async function getProfileReviews(db?: D1Database, includeUnapproved = fal
   }
 }
 
+export async function getProfileRatingStats(db?: D1Database): Promise<{ total: number; avg: string | null }> {
+  if (!db) return { total: 0, avg: null };
+  try {
+    const row = await db
+      .prepare('SELECT COUNT(*) AS total, AVG(rating) AS avg_rating FROM profile_reviews')
+      .first<Record<string, unknown>>();
+    const total = Number(row?.total ?? 0);
+    const avg = total > 0 && row?.avg_rating != null ? Number(row.avg_rating).toFixed(1) : null;
+    return { total, avg };
+  } catch {
+    return { total: 0, avg: null };
+  }
+}
+
 export async function getCompanyLogos(db?: D1Database, includeHidden = false): Promise<CompanyLogo[]> {
   if (!db) return [];
   try {

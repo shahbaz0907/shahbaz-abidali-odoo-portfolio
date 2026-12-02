@@ -4,15 +4,17 @@ import type { ProfileReview } from '../lib/types';
 interface Props {
   name: string;
   reviews: ProfileReview[];
+  ratingStats?: { total: number; avg: string | null };
   dark?: boolean;
 }
 
-const { name, reviews, dark = false } = Astro.props;
-const total = reviews.length;
+const { name, reviews, ratingStats, dark = false } = Astro.props;
+const total = ratingStats?.total ?? reviews.length;
 const avg =
-  total > 0
-    ? (reviews.reduce((sum, r) => sum + r.rating, 0) / total).toFixed(1)
-    : null;
+  ratingStats?.avg ??
+  (reviews.length > 0
+    ? (reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length).toFixed(1)
+    : null);
 const filledStars = avg ? Math.round(Number(avg)) : 0;
 ---
 
@@ -52,7 +54,7 @@ const filledStars = avg ? Math.round(Number(avg)) : 0;
       ))}
     </div>
     <p class={`mt-1.5 text-xs font-medium ${dark ? 'text-slate-300' : 'text-slate-600'}`}>
-      {avg ? `${avg} / 5.0 (${total} ${total === 1 ? 'review' : 'reviews'})` : 'No reviews yet · Be the first to rate'}
+      {avg ? `${avg} / 5.0 (${total} ${total === 1 ? 'rating' : 'ratings'})` : 'No ratings yet · Be the first to rate'}
     </p>
 
     <button
@@ -188,9 +190,10 @@ const filledStars = avg ? Math.round(Number(avg)) : 0;
       statusEl.classList.remove('hidden');
       if (res.ok) {
         statusEl.className = 'review-status text-[11px] text-emerald-400';
-        statusEl.textContent = json.message || 'Submitted for review!';
+        statusEl.textContent = json.message || 'Submitted!';
         (form as HTMLFormElement).reset();
         paintStars(5);
+        setTimeout(() => window.location.reload(), 1100);
       } else {
         statusEl.className = 'review-status text-[11px] text-red-400';
         statusEl.textContent = json.error || 'Could not submit.';
