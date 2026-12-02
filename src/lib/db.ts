@@ -494,7 +494,7 @@ export async function getProfileRatingStats(db?: D1Database): Promise<{ total: n
   if (!db) return { total: 0, avg: null };
   try {
     const row = await db
-      .prepare('SELECT COUNT(*) AS total, AVG(rating) AS avg_rating FROM profile_reviews')
+      .prepare('SELECT COUNT(*) AS total, AVG(rating) AS avg_rating FROM profile_reviews WHERE is_approved = 1')
       .first<Record<string, unknown>>();
     const total = Number(row?.total ?? 0);
     const avg = total > 0 && row?.avg_rating != null ? Number(row.avg_rating).toFixed(1) : null;
