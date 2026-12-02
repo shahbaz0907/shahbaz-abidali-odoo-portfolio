@@ -13,37 +13,56 @@ const [settings, seo] = await Promise.all([
 <BaseLayout settings={settings} seo={seo} currentPath="/privacy-policy">
   <section class="bg-[#0B1528] py-14 text-white">
     <div class="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
-      <h1 class="text-3xl font-extrabold">Privacy Policy</h1>
-      <p class="mt-2 text-sm text-slate-300">Last updated: December 2026</p>
+      <p class="text-xs font-semibold uppercase tracking-wider text-blue-300">Legal &amp; Content Notice</p>
+      <h1 class="mt-2 text-3xl font-extrabold">Privacy Policy &amp; Content Protection</h1>
+      <p class="mt-2 text-sm text-slate-300">Effective Date: December 2026 · Global Portfolio Standard</p>
     </div>
   </section>
 
   <section class="mx-auto max-w-4xl px-4 py-12 sm:px-6 lg:px-8 space-y-6 text-sm leading-relaxed text-slate-700">
-    <div>
-      <h2 class="text-lg font-bold text-slate-900">1. Information Collected</h2>
+    <div class="rounded-2xl border border-amber-200 bg-amber-50/70 p-6">
+      <h2 class="text-lg font-bold text-slate-900">1. Strict Intellectual Property &amp; Anti-Copying Notice</h2>
       <p class="mt-2">
-        This portfolio website collects information only when you voluntarily submit the contact form (name, email address, optional company name, subject, and message).
+        All original content published on this portfolio — including text, professional biographies, project case studies, technical blog articles, custom diagrams, layout structure, and downloadable resume materials — is the exclusive intellectual property of <strong>{settings.name}</strong> unless otherwise noted.
+      </p>
+      <p class="mt-2 font-medium text-slate-900">
+        Unauthorized copying, scraping, mirroring, republication, redistribution, or commercial reuse of any content, case studies, or media from this website without prior written permission is strictly prohibited.
       </p>
     </div>
 
-    <div>
-      <h2 class="text-lg font-bold text-slate-900">2. How Information Is Used</h2>
-      <p class="mt-2">
-        Contact form submissions are stored securely in Cloudflare D1 solely to review and respond to your inquiry. Your information is never sold or shared with third-party advertisers.
+    <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs space-y-3">
+      <h2 class="text-lg font-bold text-slate-900">2. Professional Experience &amp; Client Confidentiality</h2>
+      <p>
+        All projects, roles, and technical achievements described across this website represent genuine professional work performed with respective employers, teams, and clients across Odoo ERP implementations.
+      </p>
+      <p>
+        To respect client confidentiality and non-disclosure obligations, no proprietary source code, private credentials, API keys, financial figures, or personally identifiable client/customer data are published or exposed on this website.
       </p>
     </div>
 
-    <div>
-      <h2 class="text-lg font-bold text-slate-900">3. Cookies &amp; Authentication</h2>
-      <p class="mt-2">
-        Public visitors are not tracked with advertising cookies. An essential HttpOnly session cookie is used strictly for authenticated access to the <code class="rounded bg-slate-100 px-1 py-0.5 font-mono text-xs">/admin</code> dashboard.
+    <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs space-y-3">
+      <h2 class="text-lg font-bold text-slate-900">3. Information Collected (Global Privacy Compliance)</h2>
+      <p>
+        In accordance with global data protection principles (including GDPR, CCPA, and India's Digital Personal Data Protection Act), this website follows strict data minimization:
+      </p>
+      <ul class="list-disc pl-5 space-y-1.5">
+        <li><strong>Contact Form:</strong> Collects your name, email address, optional company name, subject, and message solely to respond to your professional inquiry.</li>
+        <li><strong>Ratings &amp; Reviews:</strong> Collects your name, optional role/company, star rating, and comment; comments are reviewed before public display.</li>
+        <li><strong>No Advertising Trackers:</strong> This site does not use third-party advertising trackers, behavioral profiling, or data brokers, and your information is never sold or rented.</li>
+      </ul>
+    </div>
+
+    <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs space-y-3">
+      <h2 class="text-lg font-bold text-slate-900">4. Cookies &amp; Infrastructure Security</h2>
+      <p>
+        Public visitors are not tracked with marketing cookies. An essential <code class="rounded bg-slate-100 px-1 py-0.5 font-mono text-xs">HttpOnly</code> session cookie is used strictly for authenticated administration at <code class="rounded bg-slate-100 px-1 py-0.5 font-mono text-xs">/admin</code>. Data is stored securely on Cloudflare D1 with encrypted transport (HTTPS/TLS).
       </p>
     </div>
 
-    <div>
-      <h2 class="text-lg font-bold text-slate-900">4. Contact</h2>
-      <p class="mt-2">
-        For questions or data removal requests, please reach out via the <a href="/contact" class="text-blue-600 underline">Contact page</a>{settings.email ? ` or at ${settings.email}` : ''}.
+    <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs space-y-3">
+      <h2 class="text-lg font-bold text-slate-900">5. Your Rights &amp; Removal Requests</h2>
+      <p>
+        You may request access to, correction of, or deletion of any personal information you submitted via the contact or review forms at any time through the <a href="/contact" class="text-blue-600 underline font-medium">Contact page</a>{settings.email ? ` or by emailing ${settings.email}` : ''}.
       </p>
     </div>
   </section>

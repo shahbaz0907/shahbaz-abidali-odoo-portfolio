@@ -169,6 +169,16 @@ const initialState = {
                 <option value="off" selected={settings.bg_effect === 'off'}>Off (Disabled)</option>
               </select>
             </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600">Website &amp; Email Theme Preset</label>
+              <select name="theme_preset" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                <option value="navy" selected={settings.theme_preset === 'navy'}>Executive Navy &amp; Blue (Default)</option>
+                <option value="emerald" selected={settings.theme_preset === 'emerald'}>Odoo Emerald &amp; Slate</option>
+                <option value="indigo" selected={settings.theme_preset === 'indigo'}>Deep Indigo &amp; Violet</option>
+                <option value="teal" selected={settings.theme_preset === 'teal'}>Midnight Teal &amp; Cyan</option>
+                <option value="charcoal" selected={settings.theme_preset === 'charcoal'}>Charcoal &amp; Executive Gold</option>
+              </select>
+            </div>
           </div>
 
           <div>

@@ -19,6 +19,7 @@ export interface SiteSettings {
   linkedin_url: string;
   resume_filename: string;
   bg_effect: 'orbs' | 'grid' | 'particles' | 'off';
+  theme_preset: 'navy' | 'emerald' | 'indigo' | 'teal' | 'charcoal';
   homepage_sections: HomepageSection[];
 }
 

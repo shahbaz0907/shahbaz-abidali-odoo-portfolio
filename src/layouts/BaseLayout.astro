@@ -1,6 +1,7 @@
 ---
 import '../styles/global.css';
 import type { SiteSettings, SeoMeta } from '../lib/types';
+import { getThemePreset } from '../lib/themes';
 
 interface Props {
   settings: SiteSettings;
@@ -10,6 +11,7 @@ interface Props {
 }
 
 const { settings, seo, currentPath = '/', extraSchema } = Astro.props;
+const theme = getThemePreset(settings.theme_preset);
 const title = seo?.title || `${settings.name} | ${settings.headline}`;
 const description = seo?.description || settings.intro;
 const canonicalUrl = Astro.url.href;
@@ -93,7 +95,24 @@ const navLinks = [
     <meta name="author" content={settings.name} />
     <meta name="keywords" content="Shahbaz Abidali, Shahbaz Momin, Senior Odoo Developer, Odoo Technical Lead, Odoo 18 Developer, Odoo 19 Migration, Odoo ERP Consultant India, Remote Odoo Developer, Python PostgreSQL Odoo, Authorize.Net Odoo, EasyPost Odoo, Hospital Management System Odoo" />
     <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
-    <meta name="theme-color" content="#0B1528" />
+    <meta name="theme-color" content={theme.headerBg} />
+    <style set:html={`
+      :root {
+        --theme-header: ${theme.headerBg};
+        --theme-accent: ${theme.accent};
+        --theme-accent-hover: ${theme.accentHover};
+        --theme-accent-soft: ${theme.accentSoft};
+        --theme-page-bg: ${theme.pageBg};
+        --theme-orb: ${theme.orbColor};
+      }
+      body { background-color: var(--theme-page-bg) !important; }
+      .bg-\\[\\#0B1528\\] { background-color: var(--theme-header) !important; }
+      .bg-blue-600 { background-color: var(--theme-accent) !important; }
+      .hover\\:bg-blue-700:hover, .hover\\:bg-blue-500:hover { background-color: var(--theme-accent-hover) !important; }
+      .text-blue-600, .text-blue-700 { color: var(--theme-accent) !important; }
+      .border-blue-600 { border-color: var(--theme-accent) !important; }
+      .bg-orb { background-color: var(--theme-orb) !important; }
+    `} />
     <link rel="canonical" href={canonicalUrl} />
     <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
 

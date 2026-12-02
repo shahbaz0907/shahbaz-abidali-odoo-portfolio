@@ -26,16 +26,24 @@ export const POST: APIRoute = async (context) => {
     } catch {
       // Column already exists
     }
+    try {
+      await db.prepare("ALTER TABLE site_settings ADD COLUMN theme_preset TEXT NOT NULL DEFAULT 'navy'").run();
+    } catch {
+      // Column already exists
+    }
     const bgEffect = ['orbs', 'grid', 'particles', 'off'].includes(String(body.bg_effect))
       ? String(body.bg_effect)
       : 'orbs';
+    const themePreset = ['navy', 'emerald', 'indigo', 'teal', 'charcoal'].includes(String(body.theme_preset))
+      ? String(body.theme_preset)
+      : 'navy';
     await db
       .prepare(
         `UPDATE site_settings SET
           name = ?, headline = ?, intro = ?, about_content = ?,
           years_experience = ?, odoo_versions = ?, location = ?, work_preference = ?,
           email = ?, phone = ?, github_url = ?, linkedin_url = ?,
-          bg_effect = ?, homepage_sections_json = ?, updated_at = datetime('now')
+          bg_effect = ?, theme_preset = ?, homepage_sections_json = ?, updated_at = datetime('now')
         WHERE id = 1`
       )
       .bind(
@@ -52,6 +60,7 @@ export const POST: APIRoute = async (context) => {
         String(body.github_url ?? ''),
         String(body.linkedin_url ?? ''),
         bgEffect,
+        themePreset,
         JSON.stringify(body.homepage_sections ?? [])
       )
       .run();

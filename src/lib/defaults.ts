@@ -25,6 +25,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   linkedin_url: 'https://www.linkedin.com/in/shahbaz-abidali-8ba572128/',
   resume_filename: 'Shahbaz_Abidali_Odoo_Developer_Resume.pdf',
   bg_effect: 'orbs',
+  theme_preset: 'navy',
   homepage_sections: [
     { id: 'hero', label: 'Hero & Introduction', visible: true },
     { id: 'stats', label: 'Experience & Versions', visible: true },

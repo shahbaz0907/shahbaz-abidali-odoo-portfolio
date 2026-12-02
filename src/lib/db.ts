@@ -54,6 +54,9 @@ export async function getSiteSettings(db?: D1Database): Promise<SiteSettings> {
       bg_effect: (['orbs', 'grid', 'particles', 'off'].includes(String(row.bg_effect))
         ? String(row.bg_effect)
         : 'orbs') as SiteSettings['bg_effect'],
+      theme_preset: (['navy', 'emerald', 'indigo', 'teal', 'charcoal'].includes(String(row.theme_preset))
+        ? String(row.theme_preset)
+        : 'navy') as SiteSettings['theme_preset'],
       homepage_sections: safeJsonParse<HomepageSection[]>(
         row.homepage_sections_json as string,
         DEFAULT_SITE_SETTINGS.homepage_sections
