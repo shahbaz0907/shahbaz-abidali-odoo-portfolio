@@ -21,13 +21,21 @@ export const POST: APIRoute = async (context) => {
 
   try {
     const body = (await context.request.json()) as Record<string, unknown>;
+    try {
+      await db.prepare("ALTER TABLE site_settings ADD COLUMN bg_effect TEXT NOT NULL DEFAULT 'orbs'").run();
+    } catch {
+      // Column already exists
+    }
+    const bgEffect = ['orbs', 'grid', 'particles', 'off'].includes(String(body.bg_effect))
+      ? String(body.bg_effect)
+      : 'orbs';
     await db
       .prepare(
         `UPDATE site_settings SET
           name = ?, headline = ?, intro = ?, about_content = ?,
           years_experience = ?, odoo_versions = ?, location = ?, work_preference = ?,
           email = ?, phone = ?, github_url = ?, linkedin_url = ?,
-          homepage_sections_json = ?, updated_at = datetime('now')
+          bg_effect = ?, homepage_sections_json = ?, updated_at = datetime('now')
         WHERE id = 1`
       )
       .bind(
@@ -43,6 +51,7 @@ export const POST: APIRoute = async (context) => {
         String(body.phone ?? ''),
         String(body.github_url ?? ''),
         String(body.linkedin_url ?? ''),
+        bgEffect,
         JSON.stringify(body.homepage_sections ?? [])
       )
       .run();

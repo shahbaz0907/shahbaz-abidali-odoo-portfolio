@@ -51,6 +51,9 @@ export async function getSiteSettings(db?: D1Database): Promise<SiteSettings> {
       github_url: String(row.github_url ?? DEFAULT_SITE_SETTINGS.github_url),
       linkedin_url: String(row.linkedin_url ?? DEFAULT_SITE_SETTINGS.linkedin_url),
       resume_filename: String(row.resume_filename ?? DEFAULT_SITE_SETTINGS.resume_filename),
+      bg_effect: (['orbs', 'grid', 'particles', 'off'].includes(String(row.bg_effect))
+        ? String(row.bg_effect)
+        : 'orbs') as SiteSettings['bg_effect'],
       homepage_sections: safeJsonParse<HomepageSection[]>(
         row.homepage_sections_json as string,
         DEFAULT_SITE_SETTINGS.homepage_sections

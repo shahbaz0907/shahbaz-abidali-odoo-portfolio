@@ -18,6 +18,7 @@ export interface SiteSettings {
   github_url: string;
   linkedin_url: string;
   resume_filename: string;
+  bg_effect: 'orbs' | 'grid' | 'particles' | 'off';
   homepage_sections: HomepageSection[];
 }
 

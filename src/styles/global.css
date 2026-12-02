@@ -222,11 +222,56 @@
   .anim-item,
   .page-enter,
   .hero-ambient,
-  .logo-marquee-track {
+  .logo-marquee-track,
+  .bg-orb,
+  .bg-grid-float,
+  .bg-particle {
     animation: none !important;
     transition: none !important;
     opacity: 1 !important;
     transform: none !important;
     filter: none !important;
   }
+}
+
+/* Global subtle themed background effects (configurable in /admin) */
+@keyframes floatOrbA {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(35px, -28px) scale(1.08); }
+}
+
+@keyframes floatOrbB {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(-30px, 32px) scale(1.06); }
+}
+
+.bg-orb-1 {
+  animation: floatOrbA 18s ease-in-out infinite;
+}
+
+.bg-orb-2 {
+  animation: floatOrbB 22s ease-in-out infinite;
+}
+
+@keyframes gridDrift {
+  0% { background-position: 0 0; }
+  100% { background-position: 48px 48px; }
+}
+
+.bg-grid-float {
+  background-image:
+    linear-gradient(to right, rgba(37, 99, 235, 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(37, 99, 235, 0.055) 1px, transparent 1px);
+  background-size: 48px 48px;
+  animation: gridDrift 20s linear infinite;
+}
+
+@keyframes particleFloat {
+  0%, 100% { transform: translateY(0) translateX(0); opacity: 0.25; }
+  50% { transform: translateY(-28px) translateX(14px); opacity: 0.55; }
+}
+
+.bg-particle {
+  animation: particleFloat var(--dur, 12s) ease-in-out infinite;
+  animation-delay: var(--del, 0s);
 }

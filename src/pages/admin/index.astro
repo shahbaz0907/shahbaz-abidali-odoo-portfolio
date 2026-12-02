@@ -160,6 +160,15 @@ const initialState = {
               <label class="block text-xs font-semibold text-slate-600">LinkedIn URL</label>
               <input name="linkedin_url" value={settings.linkedin_url} class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
             </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600">Background Floating Effect (All Pages)</label>
+              <select name="bg_effect" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                <option value="orbs" selected={settings.bg_effect === 'orbs'}>Soft Floating Orbs (Default)</option>
+                <option value="grid" selected={settings.bg_effect === 'grid'}>Tech Blueprint Grid</option>
+                <option value="particles" selected={settings.bg_effect === 'particles'}>Floating Particles</option>
+                <option value="off" selected={settings.bg_effect === 'off'}>Off (Disabled)</option>
+              </select>
+            </div>
           </div>
 
           <div>
