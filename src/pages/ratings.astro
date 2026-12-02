@@ -1,0 +1,406 @@
+---
+import { getCfEnv } from '../lib/env';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { getSiteSettings, getProfileReviews, getProfileRatingStats } from '../lib/db';
+
+const db = getCfEnv().DB;
+const [settings, reviews, ratingStats] = await Promise.all([
+  getSiteSettings(db),
+  getProfileReviews(db),
+  getProfileRatingStats(db),
+]);
+
+const total = ratingStats.total;
+const avg = ratingStats.avg;
+
+const counts = [5, 4, 3, 2, 1].map((star) => {
+  const count = reviews.filter((r) => r.rating === star).length;
+  const pct = total > 0 ? Math.round((count / total) * 100) : 0;
+  return { star, count, pct };
+});
+
+const colors: Record<number, string> = {
+  5: '#2563EB', // blue-600
+  4: '#0EA5E9', // sky-500
+  3: '#F59E0B', // amber-500
+  2: '#F97316', // orange-500
+  1: '#EF4444', // red-500
+};
+
+// Build SVG Donut/Pie segments (circumference = 2 * pi * 40 ≈ 251.327)
+const R = 40;
+const C = 2 * Math.PI * R;
+let offsetAcc = 0;
+const pieSegments = counts.map((item) => {
+  const frac = total > 0 ? item.count / total : 0;
+  const dash = frac * C;
+  const seg = {
+    ...item,
+    color: colors[item.star],
+    dashArray: `${dash} ${C - dash}`,
+    dashOffset: -offsetAcc,
+  };
+  offsetAcc += dash;
+  return seg;
+});
+
+const fiveStarPct = total > 0 ? Math.round(((counts[0]?.count || 0) / total) * 100) : 0;
+const positivePct =
+  total > 0
+    ? Math.round((((counts[0]?.count || 0) + (counts[1]?.count || 0)) / total) * 100)
+    : 0;
+---
+
+<BaseLayout
+  settings={settings}
+  seo={{
+    title: `Client Ratings & Reviews | ${settings.name}`,
+    description: `Verified client ratings, feedback, and rating analytics for ${settings.name} — Senior Odoo Developer.`,
+  }}
+  currentPath="/ratings"
+>
+  <section class="bg-[#0B1528] py-16 text-white">
+    <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6">
+      <div>
+        <p class="text-xs font-semibold uppercase tracking-wider text-blue-300">Feedback &amp; Analytics</p>
+        <h1 class="mt-2 text-3xl font-extrabold sm:text-4xl">Ratings &amp; Reviews</h1>
+        <p class="mt-2 text-base text-slate-300">
+          Verified ratings, visual distribution, and client feedback for {settings.name}.
+        </p>
+      </div>
+      <a
+        href="/"
+        class="inline-flex items-center justify-center rounded-lg border border-slate-600 bg-slate-800/70 px-4 py-2.5 text-xs font-semibold text-white hover:bg-slate-800 transition"
+      >
+        &larr; Back to Home
+      </a>
+    </div>
+  </section>
+
+  <section class="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8 space-y-8">
+    <!-- KPI Summary Row -->
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Average Rating</p>
+        <p class="mt-2 text-3xl font-extrabold text-slate-900">{avg ? `${avg} / 5.0` : '—'}</p>
+        <p class="mt-1 text-xs text-amber-500">{avg ? '★'.repeat(Math.round(Number(avg))) : 'No ratings yet'}</p>
+      </div>
+      <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Reviews</p>
+        <p class="mt-2 text-3xl font-extrabold text-slate-900">{total}</p>
+        <p class="mt-1 text-xs text-slate-500">Approved client &amp; team ratings</p>
+      </div>
+      <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">5-Star Share</p>
+        <p class="mt-2 text-3xl font-extrabold text-blue-600">{fiveStarPct}%</p>
+        <p class="mt-1 text-xs text-slate-500">Top-tier rating percentage</p>
+      </div>
+      <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Positive (4★–5★)</p>
+        <p class="mt-2 text-3xl font-extrabold text-emerald-600">{positivePct}%</p>
+        <p class="mt-1 text-xs text-slate-500">Overall satisfaction score</p>
+      </div>
+    </div>
+
+    <!-- Graphical Analytics: Bar Graph + Pie Chart -->
+    <div class="grid gap-6 lg:grid-cols-2">
+      <!-- Bar Graph -->
+      <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
+        <h2 class="text-base font-bold text-slate-900">Rating Distribution (Bar Graph)</h2>
+        <p class="mt-1 text-xs text-slate-500">Click any star bar to filter the table below.</p>
+        <div class="mt-5 space-y-3.5">
+          {counts.map((c) => (
+            <button
+              type="button"
+              data-star-bar={c.star}
+              class="star-bar-btn flex w-full items-center gap-3 text-left group"
+            >
+              <span class="w-12 shrink-0 text-xs font-semibold text-slate-700 group-hover:text-blue-600">
+                {c.star} ★
+              </span>
+              <div class="h-3.5 flex-1 overflow-hidden rounded-full bg-slate-100">
+                <div
+                  class="h-full rounded-full transition-all duration-700"
+                  style={`width: ${c.pct}%; background-color: ${colors[c.star]};`}
+                ></div>
+              </div>
+              <span class="w-16 shrink-0 text-right font-mono text-xs text-slate-600">
+                {c.count} ({c.pct}%)
+              </span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <!-- Pie / Donut Chart -->
+      <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
+        <h2 class="text-base font-bold text-slate-900">Rating Breakdown (Pie Chart)</h2>
+        <p class="mt-1 text-xs text-slate-500">Proportional share across star levels.</p>
+        <div class="mt-5 flex flex-col sm:flex-row items-center justify-center gap-8">
+          <div class="relative h-44 w-44 shrink-0">
+            <svg viewBox="0 0 100 100" class="h-full w-full -rotate-90">
+              <circle cx="50" cy="50" r={R} fill="transparent" stroke="#F1F5F9" stroke-width="14" />
+              {total > 0 &&
+                pieSegments.map((seg) =>
+                  seg.count > 0 ? (
+                    <circle
+                      cx="50"
+                      cy="50"
+                      r={R}
+                      fill="transparent"
+                      stroke={seg.color}
+                      stroke-width="14"
+                      stroke-dasharray={seg.dashArray}
+                      stroke-dashoffset={seg.dashOffset}
+                    />
+                  ) : null
+                )}
+            </svg>
+            <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
+              <span class="text-2xl font-extrabold text-slate-900">{avg || '0.0'}</span>
+              <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Avg Stars</span>
+            </div>
+          </div>
+
+          <ul class="space-y-2 text-xs">
+            {counts.map((c) => (
+              <li class="flex items-center gap-2.5">
+                <span class="h-3 w-3 rounded-sm shrink-0" style={`background-color: ${colors[c.star]};`}></span>
+                <span class="font-semibold text-slate-800">{c.star} Stars:</span>
+                <span class="font-mono text-slate-600">{c.count} ({c.pct}%)</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- Filter Controls (Matches Blog Page) -->
+    <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-4">
+      <div class="grid gap-4 sm:grid-cols-4">
+        <div class="sm:col-span-2">
+          <label for="rev-search" class="block text-xs font-semibold uppercase tracking-wider text-slate-500">Search Reviews</label>
+          <input
+            id="rev-search"
+            type="search"
+            placeholder="Filter by reviewer name, company, or comment..."
+            class="mt-1.5 w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm focus:border-blue-600 focus:outline-none"
+          />
+        </div>
+        <div>
+          <label for="rev-sort" class="block text-xs font-semibold uppercase tracking-wider text-slate-500">Sort By</label>
+          <select
+            id="rev-sort"
+            class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-blue-600 focus:outline-none"
+          >
+            <option value="newest">Newest First</option>
+            <option value="oldest">Oldest First</option>
+            <option value="highest">Highest Rated</option>
+            <option value="lowest">Lowest Rated</option>
+          </select>
+        </div>
+        <div>
+          <label for="rev-per-page" class="block text-xs font-semibold uppercase tracking-wider text-slate-500">Per Page</label>
+          <select
+            id="rev-per-page"
+            class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-blue-600 focus:outline-none"
+          >
+            <option value="10" selected>10 reviews</option>
+            <option value="20">20 reviews</option>
+            <option value="30">30 reviews</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="text-xs font-semibold text-slate-500">Filter Stars:</span>
+        <button type="button" data-star="" class="star-filter-btn rounded-full bg-slate-900 px-3 py-1 text-xs font-semibold text-white transition">All</button>
+        {[5, 4, 3, 2, 1].map((s) => (
+          <button
+            type="button"
+            data-star={String(s)}
+            class="star-filter-btn rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-700 hover:border-blue-400 transition"
+          >
+            {s} ★
+          </button>
+        ))}
+        <span id="rev-count" class="ml-auto text-xs font-medium text-slate-500">
+          Showing {reviews.length} of {reviews.length}
+        </span>
+      </div>
+    </div>
+
+    <!-- Reviews Data Table -->
+    <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+      <div class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
+          <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500">
+            <tr>
+              <th class="px-5 py-3.5">Date</th>
+              <th class="px-5 py-3.5">Reviewer</th>
+              <th class="px-5 py-3.5">Rating</th>
+              <th class="px-5 py-3.5">Comment</th>
+            </tr>
+          </thead>
+          <tbody id="rev-table-body" class="divide-y divide-slate-100 bg-white">
+            {reviews.map((r) => (
+              <tr
+                class="rev-row transition hover:bg-slate-50/80"
+                data-author={r.author_name.toLowerCase()}
+                data-role={r.author_role.toLowerCase()}
+                data-comment={r.comment.toLowerCase()}
+                data-rating={String(r.rating)}
+                data-date={r.created_at}
+              >
+                <td class="whitespace-nowrap px-5 py-4 font-mono text-xs text-slate-500 align-top">
+                  {r.created_at.slice(0, 10)}
+                </td>
+                <td class="px-5 py-4 align-top">
+                  <p class="font-bold text-slate-900">{r.author_name}</p>
+                  {r.author_role && <p class="text-xs text-slate-500">{r.author_role}</p>}
+                </td>
+                <td class="whitespace-nowrap px-5 py-4 align-top">
+                  <span class="text-amber-500 font-semibold">{'★'.repeat(r.rating)}</span>
+                  <span class="ml-1 font-mono text-xs text-slate-500">({r.rating}/5)</span>
+                </td>
+                <td class="px-5 py-4 text-sm leading-relaxed text-slate-700 align-top">
+                  {r.comment}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div id="rev-empty" class="hidden p-8 text-center text-sm text-slate-500">
+        No reviews match your current filter.
+      </div>
+    </div>
+
+    <!-- Pagination Controls -->
+    <div id="rev-pagination" class="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white px-5 py-3.5 text-xs shadow-xs">
+      <p id="rev-page-info" class="font-medium text-slate-600"></p>
+      <div id="rev-page-buttons" class="flex flex-wrap items-center gap-1.5"></div>
+    </div>
+  </section>
+
+  <script>
+    const searchInput = document.getElementById('rev-search') as HTMLInputElement;
+    const sortSelect = document.getElementById('rev-sort') as HTMLSelectElement;
+    const perPageSelect = document.getElementById('rev-per-page') as HTMLSelectElement;
+    const tbody = document.getElementById('rev-table-body')!;
+    const emptyEl = document.getElementById('rev-empty')!;
+    const countEl = document.getElementById('rev-count')!;
+    const paginationEl = document.getElementById('rev-pagination')!;
+    const pageInfoEl = document.getElementById('rev-page-info')!;
+    const pageBtnsEl = document.getElementById('rev-page-buttons')!;
+    const starBtns = document.querySelectorAll('.star-filter-btn');
+    const barBtns = document.querySelectorAll('.star-bar-btn');
+
+    let activeStar = '';
+    let currentPage = 1;
+    const rows = Array.from(tbody.querySelectorAll('.rev-row')) as HTMLTableRowElement[];
+
+    function applyFilterAndSort(resetPage = false) {
+      if (resetPage) currentPage = 1;
+      const q = (searchInput.value || '').trim().toLowerCase();
+      const sortMode = sortSelect.value;
+      const perPage = Number(perPageSelect?.value || 10);
+
+      const sorted = [...rows].sort((a, b) => {
+        if (sortMode === 'highest') return Number(b.dataset.rating) - Number(a.dataset.rating);
+        if (sortMode === 'lowest') return Number(a.dataset.rating) - Number(b.dataset.rating);
+        const da = a.dataset.date || '';
+        const db = b.dataset.date || '';
+        return sortMode === 'oldest' ? da.localeCompare(db) : db.localeCompare(da);
+      });
+
+      const matched: HTMLTableRowElement[] = [];
+      sorted.forEach((row) => {
+        tbody.appendChild(row);
+        const author = row.dataset.author || '';
+        const role = row.dataset.role || '';
+        const comment = row.dataset.comment || '';
+        const rating = row.dataset.rating || '';
+
+        const matchesQuery = !q || author.includes(q) || role.includes(q) || comment.includes(q);
+        const matchesStar = !activeStar || rating === activeStar;
+        if (matchesQuery && matchesStar) {
+          matched.push(row);
+        } else {
+          row.classList.add('hidden');
+        }
+      });
+
+      const totalMatched = matched.length;
+      const totalPages = Math.max(1, Math.ceil(totalMatched / perPage));
+      if (currentPage > totalPages) currentPage = totalPages;
+
+      const startIdx = (currentPage - 1) * perPage;
+      const endIdx = startIdx + perPage;
+
+      matched.forEach((row, idx) => {
+        const inPage = idx >= startIdx && idx < endIdx;
+        row.classList.toggle('hidden', !inPage);
+      });
+
+      emptyEl.classList.toggle('hidden', totalMatched > 0);
+      countEl.textContent = `Showing ${totalMatched === 0 ? 0 : startIdx + 1}–${Math.min(endIdx, totalMatched)} of ${totalMatched}`;
+      paginationEl.classList.toggle('hidden', totalMatched === 0);
+      pageInfoEl.textContent = `Page ${currentPage} of ${totalPages} (${perPage} per page)`;
+
+      pageBtnsEl.innerHTML = '';
+      const makeBtn = (label: string, page: number, disabled = false, active = false) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = label;
+        b.disabled = disabled;
+        b.className = active
+          ? 'rounded-lg bg-slate-900 px-3 py-1.5 font-semibold text-white'
+          : disabled
+          ? 'rounded-lg border border-slate-200 px-3 py-1.5 text-slate-300 cursor-not-allowed'
+          : 'rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-medium text-slate-700 hover:bg-slate-50 transition';
+        b.addEventListener('click', () => {
+          currentPage = page;
+          applyFilterAndSort(false);
+        });
+        return b;
+      };
+
+      pageBtnsEl.appendChild(makeBtn('Prev', currentPage - 1, currentPage <= 1));
+      for (let p = 1; p <= totalPages; p++) {
+        pageBtnsEl.appendChild(makeBtn(String(p), p, false, p === currentPage));
+      }
+      pageBtnsEl.appendChild(makeBtn('Next', currentPage + 1, currentPage >= totalPages));
+    }
+
+    function setStarFilter(val: string) {
+      activeStar = val;
+      starBtns.forEach((b) => {
+        const isCurrent = (b as HTMLElement).dataset.star === activeStar;
+        b.className = isCurrent
+          ? 'star-filter-btn rounded-full bg-slate-900 px-3 py-1 text-xs font-semibold text-white transition'
+          : 'star-filter-btn rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-700 hover:border-blue-400 transition';
+      });
+      applyFilterAndSort(true);
+    }
+
+    searchInput?.addEventListener('input', () => applyFilterAndSort(true));
+    sortSelect?.addEventListener('change', () => applyFilterAndSort(true));
+    perPageSelect?.addEventListener('change', () => applyFilterAndSort(true));
+
+    starBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        setStarFilter((btn as HTMLElement).dataset.star || '');
+      });
+    });
+
+    barBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const s = (btn as HTMLElement).dataset.starBar || '';
+        setStarFilter(activeStar === s ? '' : s);
+      });
+    });
+
+    applyFilterAndSort(true);
+  </script>
+</BaseLayout>

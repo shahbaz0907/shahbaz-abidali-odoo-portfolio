@@ -21,6 +21,7 @@ export const GET: APIRoute = async ({ url }) => {
     { path: '/github', priority: '0.7', changefreq: 'weekly' },
     { path: '/resume', priority: '0.8', changefreq: 'monthly' },
     { path: '/blog', priority: '0.9', changefreq: 'weekly' },
+    { path: '/ratings', priority: '0.8', changefreq: 'weekly' },
     { path: '/contact', priority: '0.8', changefreq: 'monthly' },
     { path: '/privacy-policy', priority: '0.3', changefreq: 'yearly' },
   ];

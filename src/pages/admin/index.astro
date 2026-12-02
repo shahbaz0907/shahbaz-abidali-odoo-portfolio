@@ -278,18 +278,40 @@ const initialState = {
         setTimeout(() => toast.classList.add('hidden'), 3200);
       }
 
-      // Tab switching
+      // Tab switching + preserve active tab & scroll position across saves
+      function activateTab(target: string) {
+        document.querySelectorAll('.tab-btn').forEach((b) => {
+          const isMatch = (b as HTMLElement).dataset.tab === target;
+          b.className = isMatch
+            ? 'tab-btn rounded-lg bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white'
+            : 'tab-btn rounded-lg bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50';
+        });
+        document.querySelectorAll('.tab-panel').forEach((p) => p.classList.add('hidden'));
+        document.getElementById(`tab-${target}`)?.classList.remove('hidden');
+        sessionStorage.setItem('admin_active_tab', target);
+      }
+
       document.querySelectorAll('.tab-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
           const target = (btn as HTMLElement).dataset.tab!;
-          document.querySelectorAll('.tab-btn').forEach((b) => {
-            b.className = 'tab-btn rounded-lg bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50';
-          });
-          btn.className = 'tab-btn rounded-lg bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white';
-          document.querySelectorAll('.tab-panel').forEach((p) => p.classList.add('hidden'));
-          document.getElementById(`tab-${target}`)?.classList.remove('hidden');
+          activateTab(target);
         });
       });
+
+      const savedTab = sessionStorage.getItem('admin_active_tab');
+      if (savedTab && document.getElementById(`tab-${savedTab}`)) {
+        activateTab(savedTab);
+      }
+      const savedScrollY = sessionStorage.getItem('admin_scroll_y');
+      if (savedScrollY) {
+        sessionStorage.removeItem('admin_scroll_y');
+        requestAnimationFrame(() => window.scrollTo(0, Number(savedScrollY)));
+      }
+
+      function reloadPreservingPosition() {
+        sessionStorage.setItem('admin_scroll_y', String(window.scrollY));
+        setTimeout(() => location.reload(), 450);
+      }
 
       // Homepage sections reordering
       let sections = [...state.settings.homepage_sections];
@@ -361,8 +383,8 @@ const initialState = {
           body: JSON.stringify({ entity, action, data }),
         });
         if (res.ok) {
-          showToast('Saved! Reloading...');
-          setTimeout(() => location.reload(), 600);
+          showToast('Saved!');
+          reloadPreservingPosition();
         } else {
           const j = await res.json().catch(() => ({}));
           showToast(j.error || 'Operation failed.', true);
@@ -624,8 +646,8 @@ const initialState = {
         const res = await fetch('/api/admin/upload', { method: 'POST', body: fd });
         const json = await res.json();
         if (res.ok) {
-          showToast('Profile photo updated! Reloading...');
-          setTimeout(() => location.reload(), 600);
+          showToast('Profile photo updated!');
+          reloadPreservingPosition();
         } else showToast(json.error || 'Upload failed.', true);
       });
 
