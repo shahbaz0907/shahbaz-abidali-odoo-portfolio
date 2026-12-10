@@ -52,7 +52,7 @@ function buildAdminEmailHtml(d: {
   </div>`;
 }
 
-function buildThankYouEmailHtml(d: { name: string; subject: string; theme: ThemePreset }): string {
+function buildThankYouEmailHtml(d: { name: string; subject: string; origin: string; theme: ThemePreset }): string {
   return `
   <div style="margin:0;padding:24px;background-color:${d.theme.pageBg};font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;color:#0f172a;">
     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;">
@@ -74,11 +74,11 @@ function buildThankYouEmailHtml(d: { name: string; subject: string; theme: Theme
           <table role="presentation" cellspacing="0" cellpadding="0" style="margin:0 0 22px;">
             <tr>
               <td style="border-radius:8px;background:${d.theme.accent};">
-                <a href="https://shahbaz-abidali-odoo-portfolio.shahbazmomin70.workers.dev/projects" style="display:inline-block;padding:11px 20px;font-size:13px;font-weight:600;color:#ffffff;text-decoration:none;">View Case Studies</a>
+                <a href="${d.origin}/projects" style="display:inline-block;padding:11px 20px;font-size:13px;font-weight:600;color:#ffffff;text-decoration:none;">View Case Studies</a>
               </td>
               <td style="width:12px;"></td>
               <td style="border-radius:8px;border:1px solid #cbd5e1;background:#ffffff;">
-                <a href="https://shahbaz-abidali-odoo-portfolio.shahbazmomin70.workers.dev/api/resume" style="display:inline-block;padding:11px 20px;font-size:13px;font-weight:600;color:#0f172a;text-decoration:none;">Download CV</a>
+                <a href="${d.origin}/api/resume" style="display:inline-block;padding:11px 20px;font-size:13px;font-weight:600;color:#0f172a;text-decoration:none;">Download CV</a>
               </td>
             </tr>
           </table>
@@ -95,7 +95,7 @@ function buildThankYouEmailHtml(d: { name: string; subject: string; theme: Theme
   </div>`;
 }
 
-export const POST: APIRoute = async ({ request }) => {
+export const POST: APIRoute = async ({ request, url }) => {
   try {
     const body = (await request.json()) as {
       name?: string;
@@ -151,7 +151,7 @@ export const POST: APIRoute = async ({ request }) => {
             subject,
             message,
             adminHtml: buildAdminEmailHtml({ name, email, company, subject, message, theme }),
-            thankYouHtml: buildThankYouEmailHtml({ name, subject, theme }),
+            thankYouHtml: buildThankYouEmailHtml({ name, subject, origin: url.origin, theme }),
           }),
         });
       } catch {

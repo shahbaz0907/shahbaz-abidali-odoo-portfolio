@@ -17,6 +17,7 @@ function buildRatingEmailHtml(d: {
   authorRole: string;
   rating: number;
   comment: string;
+  origin: string;
   theme: ThemePreset;
 }): string {
   const stars = '★'.repeat(d.rating) + '☆'.repeat(5 - d.rating);
@@ -42,7 +43,7 @@ function buildRatingEmailHtml(d: {
           <div style="font-size:14px;line-height:1.7;color:#1e293b;background:#ffffff;border-left:3px solid ${d.theme.accent};padding:8px 14px;margin-bottom:22px;">
             ${safeComment}
           </div>
-          <a href="https://shahbaz-abidali-odoo-portfolio.shahbazmomin70.workers.dev/admin" style="display:inline-block;border-radius:8px;background:${d.theme.accent};padding:11px 20px;font-size:13px;font-weight:600;color:#ffffff;text-decoration:none;">
+          <a href="${d.origin}/admin" style="display:inline-block;border-radius:8px;background:${d.theme.accent};padding:11px 20px;font-size:13px;font-weight:600;color:#ffffff;text-decoration:none;">
             Approve or Hide in Admin CMS
           </a>
         </td>
@@ -56,7 +57,7 @@ function buildRatingEmailHtml(d: {
   </div>`;
 }
 
-export const POST: APIRoute = async ({ request }) => {
+export const POST: APIRoute = async ({ request, url }) => {
   const cfEnv = getCfEnv();
   const db = cfEnv.DB;
   if (!db) {
@@ -108,7 +109,7 @@ export const POST: APIRoute = async ({ request }) => {
             company: authorRole,
             subject: `New ${rating}/5 Profile Rating from ${authorName}`,
             message: `Rating: ${rating}/5\nReviewer: ${authorName}\nRole: ${authorRole || '-'}\n\nComment:\n${comment}`,
-            adminHtml: buildRatingEmailHtml({ authorName, authorRole, rating, comment, theme }),
+            adminHtml: buildRatingEmailHtml({ authorName, authorRole, rating, comment, origin: url.origin, theme }),
           }),
         });
       } catch {
